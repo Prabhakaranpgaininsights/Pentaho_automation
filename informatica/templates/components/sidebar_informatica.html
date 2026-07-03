@@ -1,0 +1,269 @@
+{% load static %}
+
+<style>
+/* ════════════════════════════════════════════════
+   INFORMATICA SIDEBAR — purple theme
+   Mirrors sidebar.html structure, Informatica branding
+════════════════════════════════════════════════ */
+
+.thin-scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #3d2f5c transparent;
+}
+.thin-scroll::-webkit-scrollbar        { width: 3px; }
+.thin-scroll::-webkit-scrollbar-thumb  { background: #3d2f5c; border-radius: 3px; }
+.thin-scroll::-webkit-scrollbar-track  { background: transparent; }
+
+/* ── Sidebar shell ── */
+.sidebar-info {
+  width: 226px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+}
+
+/* ── Fixed logo at top ── */
+.sbi-logo {
+  padding: 1.25rem 1.25rem 1.1rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, rgba(124,58,237,.08) 0%, transparent 100%);
+}
+.sbi-logo-fallback {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: rgba(124,58,237,.2); border: 1px solid rgba(124,58,237,.4);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+.sbi-logo-text h2 { font-size: 15px; font-weight: 600; color: #a78bfa; line-height: 1.2; }
+.sbi-logo-text p  { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* ── Scrollable nav area ── */
+.sbi-nav {
+  flex: 1;
+  min-height: 0;
+  padding: .75rem 0 .5rem;
+}
+
+.sbi-section { padding: 0 .75rem; margin-bottom: .25rem; }
+.sbi-label   { font-size: 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; padding: .5rem .5rem .25rem; }
+
+/* ── Nav links ── */
+.sbi-link {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: 8px;
+  font-size: 13px; font-weight: 500; color: var(--muted);
+  text-decoration: none; transition: all .15s;
+  cursor: pointer; border: none; background: none;
+  width: 100%; font-family: var(--sans);
+}
+.sbi-link:hover  { background: rgba(124,58,237,.1); color: #c4b5fd; }
+.sbi-link.active { background: rgba(124,58,237,.16); color: #c4b5fd; border-left: 2px solid #7c3aed; padding-left: 8px; }
+.sbi-link .sbi-ico   { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+.sbi-link .sbi-badge { margin-left: auto; background: #7c3aed; color: #fff; font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 20px; }
+
+/* NEW / OLD badges */
+.sbi-nav-new { background: rgba(34,197,94,.1); border: 1px solid rgba(34,197,94,.22); color: #86efac; font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 10px; margin-left: auto; }
+.sbi-nav-old { background: rgba(255,77,77,.1);  border: 1px solid rgba(255,77,77,.22); color: #ff4d4d;  font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 10px; margin-left: auto; }
+
+/* ── Docs button ── */
+.docs-sbi-btn {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px; border-radius: 8px; font-size: 13px; font-weight: 600;
+  color: #c4b5fd; background: rgba(124,58,237,.1); border: 1px solid rgba(124,58,237,.25);
+  cursor: pointer; transition: all .2s; width: 100%; font-family: var(--sans);
+  position: relative; overflow: hidden; letter-spacing: .01em;
+}
+.docs-sbi-btn::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(124,58,237,.18) 50%, transparent 100%);
+  transform: translateX(-100%); transition: transform .55s ease;
+}
+.docs-sbi-btn:hover::after { transform: translateX(100%); }
+.docs-sbi-btn:hover { background: rgba(124,58,237,.2); border-color: rgba(124,58,237,.5); color: #ddd6fe; }
+.docs-sbi-ico  { font-size: 14px; width: 20px; text-align: center; flex-shrink: 0; }
+.docs-sbi-pulse {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--success);
+  margin-left: auto; flex-shrink: 0; box-shadow: 0 0 0 0 rgba(34,197,94,.5);
+  animation: docsPulseInfo 2.2s ease infinite;
+}
+@keyframes docsPulseInfo {
+  0%   { box-shadow: 0 0 0 0 rgba(34,197,94,.55); }
+  65%  { box-shadow: 0 0 0 5px rgba(34,197,94,0); }
+  100% { box-shadow: 0 0 0 0 rgba(34,197,94,0);   }
+}
+
+/* ── Platform chip ── */
+.sbi-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 10px; font-weight: 700; color: #c4b5fd;
+  background: rgba(124,58,237,.14); border: 1px solid rgba(124,58,237,.3);
+  padding: 2px 8px; border-radius: 20px; margin-top: 6px;
+}
+.sbi-chip-dot { width: 5px; height: 5px; border-radius: 50%; background: #a78bfa; }
+
+/* ── Fixed footer ── */
+.sbi-footer {
+  flex-shrink: 0;
+  padding: .9rem 1rem 1rem;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.sbi-footer-meta { font-size: 11px; color: var(--muted); line-height: 1.6; margin-bottom: 10px; }
+.sbi-footer-meta strong { color: var(--text); }
+
+.sbi-user-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.sbi-user-avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: rgba(124,58,237,.2); border: 1px solid rgba(124,58,237,.4);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; flex-shrink: 0;
+}
+.sbi-user-name { font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sbi-user-role { font-size: 10px; color: var(--muted); }
+
+.sbi-signout {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  width: 100%; padding: 7px 12px;
+  background: rgba(239,68,68,.08); border: 1px solid rgba(239,68,68,.2);
+  border-radius: 8px; color: #fca5a5; font-size: 12px; font-weight: 500;
+  text-decoration: none; transition: all .15s; font-family: var(--sans);
+}
+.sbi-signout:hover { background: rgba(239,68,68,.18); border-color: rgba(239,68,68,.4); }
+</style>
+
+<aside class="sidebar-info">
+
+  <!-- ══ Fixed: Logo ══ -->
+  <div class="sbi-logo">
+    <div class="sbi-logo-fallback">🟣</div>
+    <div class="sbi-logo-text">
+      <h2>Informatica AI</h2>
+      <p>Gain Insights Platform</p>
+      <span class="sbi-chip"><span class="sbi-chip-dot"></span> PowerCenter</span>
+    </div>
+  </div>
+
+  <!-- ══ Scrollable: Nav ══ -->
+  <nav class="sbi-nav thin-scroll">
+
+    <div class="sbi-section">
+      <div class="sbi-label">Main</div>
+      <a class="sbi-link {% if active_page == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
+        <span class="sbi-ico">📊</span> Dashboard
+      </a>
+      <a class="sbi-link {% if active_page == 'informatica_generator' %}active{% endif %}" href="{% url 'informatica_generator' %}">
+        <span class="sbi-ico">⚙️</span> File Generator
+        <span class="sbi-nav-new">New</span>
+      </a>
+    </div>
+
+    <div class="sbi-section" style="margin-top:.75rem">
+      <div class="sbi-label">Generate</div>
+      <!-- All three route to the same generator page — the page's Generate
+           button POSTs to generate_informatica; there is no GET view for
+           that endpoint, so nav links must never point at it directly. -->
+      <a class="sbi-link {% if active_page == 'informatica_generator' %}active{% endif %}" href="{% url 'informatica_generator' %}">
+        <span class="sbi-ico">🗺️</span> New Mapping
+      </a>
+      <a class="sbi-link {% if active_page == 'informatica_generator' %}active{% endif %}" href="{% url 'informatica_generator' %}">
+        <span class="sbi-ico">🧩</span> New Workflow
+      </a>
+      <a class="sbi-link {% if active_page == 'informatica_generator' %}active{% endif %}" href="{% url 'informatica_generator' %}">
+        <span class="sbi-ico">📦</span> Generate Both
+      </a>
+    </div>
+
+    <div class="sbi-section" style="margin-top:.75rem">
+      <div class="sbi-label">History</div>
+      <button class="sbi-link" onclick="openHistory('ktr')">
+        <span class="sbi-ico">🗺️</span> Mappings
+        <span class="sbi-badge" id="sbKtrCount">—</span>
+      </button>
+      <button class="sbi-link" onclick="openHistory('kjb')">
+        <span class="sbi-ico">🧩</span> Workflows
+        <span class="sbi-badge" id="sbKjbCount">—</span>
+      </button>
+      <button class="sbi-link" onclick="openDownloads()">
+        <span class="sbi-ico">📦</span> Downloads
+        <span class="sbi-badge" id="sbDlCount">—</span>
+      </button>
+    </div>
+
+    <div class="sbi-section" style="margin-top:.75rem">
+      <div class="sbi-label">Config</div>
+      <button class="sbi-link" onclick="openModal('apiModal')">
+        <span class="sbi-ico">🔑</span> API Settings
+      </button>
+      <button class="sbi-link" onclick="openModal('prefModal')">
+        <span class="sbi-ico">⚙️</span> Preferences
+      </button>
+    </div>
+
+    <div class="sbi-section" style="margin-top:.75rem">
+      <div class="sbi-label">Help</div>
+      <button class="docs-sbi-btn" onclick="openDocs('overview')">
+        <span class="docs-sbi-ico">📖</span>Documentation
+        <span class="docs-sbi-pulse"></span>
+      </button>
+    </div>
+
+  </nav><!-- /sbi-nav -->
+
+  <!-- ══ Fixed: Footer ══ -->
+  <div class="sbi-footer">
+    <div class="sbi-footer-meta">
+      Model: <strong id="sbModel">{{ model }}</strong><br>
+      Status: <strong id="sbStatus" style="color:var(--muted)">● Loading…</strong>
+    </div>
+
+    <div class="sbi-user-row">
+      <div class="sbi-user-avatar">👤</div>
+      <div style="min-width:0">
+        <div class="sbi-user-name">{{ request.user.username }}</div>
+        <div class="sbi-user-role">Administrator</div>
+      </div>
+    </div>
+
+    <a href="#" class="sbi-signout" onclick="confirmLogout(event)">
+      <span style="font-size:13px">🚪</span> Sign Out
+    </a>
+  </div>
+</aside>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+function confirmLogout(e) {
+  e.preventDefault();
+
+  Swal.fire({
+    title: 'Are you sure?',
+    text: "You will be logged out of your session.",
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#dc2626',
+    cancelButtonColor: '#64748b',
+    confirmButtonText: 'Yes, Logout',
+    cancelButtonText: 'Cancel',
+    background: '#ffffff',
+    color: '#0f172a',
+    width: 380,
+    customClass: {
+      popup: 'swal-logout-popup'
+    }
+  }).then((result) => {
+    if (result.isConfirmed) {
+      window.location.href = "/logout/";
+    }
+  });
+}
+</script>

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Email Trigger</title>
+</head>
+<body>
+
+<h2>Send Email from Django</h2>
+
+<form method="POST" action="/send-email/">
+    {% csrf_token %}
+    <button type="submit">Send Email</button>
+</form>
+
+</body>
+</html>

@@ -1,0 +1,2 @@
+Command: "C:\Users\prabhakaranp\Documents\prabhakaran\venv\Scripts\python.exe" "C:\Users\prabhakaranp\Documents\prabhakaran\ktr_generator\manage.py" runserver 0.0.0.0:8000
+Time: 6/16/2026 5:19:01 PM
