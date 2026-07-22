@@ -27,7 +27,7 @@ class GenerationLog(models.Model):
     filename      = models.CharField(max_length=255)
     file_type     = models.CharField(max_length=4, choices=FILE_TYPE_CHOICES)
     step_count    = models.PositiveIntegerField(default=0)
-
+    platform       = models.CharField(max_length=20, default="talend")
     # Claude API metrics
     input_tokens  = models.PositiveIntegerField(default=0)
     output_tokens = models.PositiveIntegerField(default=0)

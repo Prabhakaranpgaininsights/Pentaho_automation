@@ -42,6 +42,25 @@ def informatica_generator(request):
     })
 
 
+
+# ── Informatica: page ────────────────────────────────────────────────────────
+
+
+def generate_new_workflow(request):
+    """GET /informatica/ — render the Informatica generator UI (upload + generate)."""
+    settings_obj = UserApiSettings.objects.filter(user=request.user).first() or UserApiSettings.objects.last()
+    model_name = ((settings_obj.model if settings_obj else settings.ANTHROPIC_MODEL) or "—").replace("claude-", "")
+    return render(request, "new_workflow.html", {
+        "active_page": "generate_new_workflow", "model": model_name,
+    })
+
+def generate_new_mapping(request):
+    """GET /informatica/ — render the Informatica generator UI (upload + generate)."""
+    settings_obj = UserApiSettings.objects.filter(user=request.user).first() or UserApiSettings.objects.last()
+    model_name = ((settings_obj.model if settings_obj else settings.ANTHROPIC_MODEL) or "—").replace("claude-", "")
+    return render(request, "new_mapping.html", {
+        "active_page": "generate_new_mapping", "model": model_name,
+    })
 # ── Internal: parse ##MAPPING##/##WORKFLOW## delimited output ───────────────
 def _parse_informatica_output(text: str):
     mappings, workflows = [], []
@@ -91,7 +110,7 @@ def _call_claude_informatica(instructions: str) -> tuple[str, int, int]:
 
     if not api_key:
         raise RuntimeError("No Anthropic API key configured. Open API Settings and save a key first.")
-
+ 
     response = requests.post(
         "https://api.anthropic.com/v1/messages",
         headers={
@@ -274,6 +293,10 @@ def generate_informatica_workflow(request):
 def dashboard_informatica_stats(request):
     now = timezone.now()
     settings_obj = UserApiSettings.objects.last()
+    model = settings_obj.model
+    max_tokens = settings_obj.max_tokens
+    timeout = settings_obj.timeout
+    api_key = settings_obj.api_key
 
     qs = GenerationLog.objects.filter(platform="informatica")
     qs_week  = qs.filter(created_at__gte=now - timedelta(days=7))
@@ -314,10 +337,14 @@ def dashboard_informatica_stats(request):
     } for row in qs.order_by("-created_at")[:history_limit]]
 
     return JsonResponse({
-        "model": settings_obj.model if settings_obj else "",
-        "max_tokens": settings_obj.max_tokens if settings_obj else None,
-        "timeout": settings_obj.timeout if settings_obj else None,
-        "api_key": settings_obj.api_key if settings_obj else "",
+        # "model": model if settings_obj else "",
+        # "max_tokens": max_tokens if settings_obj else None,
+        # "timeout": timeout if settings_obj else None,
+        # "api_key": api_key if settings_obj else "",
+        "model": model,
+        "max_tokens": max_tokens,
+        "timeout": timeout,
+        "api_key": api_key,
         "total_calls": total_calls, "calls_delta": calls_delta,
         "total_files": total_files, "files_delta": files_delta,
         "fail_count": fail_count, "success_rate": success_rate,
@@ -386,6 +413,19 @@ def informatica_downloads_list(request):
             'source': f.source, 'time_ms': int(f.created_at.timestamp() * 1000),
             'url': request.build_absolute_uri(f.file.url),
         } for f in rows],
+    })
+
+
+
+# ── Downloads stats (for badge counts) ─────────────────────────────────────
+@login_required(login_url='/')
+@require_http_methods(["GET"])
+def informatica_downloads_stats(request):
+    return JsonResponse({
+        'total': GeneratedFile.objects.count(),
+        'mapping':   GeneratedFile.objects.filter(file_type='mapping').count(),
+        'workflow':   GeneratedFile.objects.filter(file_type='workflow').count(),
+        'sql':   GeneratedFile.objects.filter(file_type='sql').count(),
     })
 
 
@@ -466,17 +506,88 @@ def informatica_history_list(request):
     })
 
 
+# @login_required(login_url='/')
+# @require_GET
+# def informatica_history_detail(request, pk):
+#     try:
+#         r = GenerationLog.objects.get(pk=pk, platform="informatica")
+#     except GenerationLog.DoesNotExist:
+#         return JsonResponse({"error": "Record not found"}, status=404)
+
+#     return JsonResponse({
+#         "id": r.id, "name": r.filename, "type": r.file_type, "steps": r.step_count,
+#         "tokens": r.total_tokens, "in_tokens": r.input_tokens, "out_tokens": r.output_tokens,
+#         "dur": r.duration_s, "ok": r.status == "ok",
+#         "time_ms": int(r.created_at.timestamp() * 1000), "error": r.error_message,
+#     })
+
+
 @login_required(login_url='/')
 @require_GET
 def informatica_history_detail(request, pk):
     try:
-        r = GenerationLog.objects.get(pk=pk, platform="informatica")
+        r = GenerationLog.objects.get(pk=pk)
+
     except GenerationLog.DoesNotExist:
         return JsonResponse({"error": "Record not found"}, status=404)
 
     return JsonResponse({
-        "id": r.id, "name": r.filename, "type": r.file_type, "steps": r.step_count,
-        "tokens": r.total_tokens, "in_tokens": r.input_tokens, "out_tokens": r.output_tokens,
-        "dur": r.duration_s, "ok": r.status == "ok",
-        "time_ms": int(r.created_at.timestamp() * 1000), "error": r.error_message,
+        "id":         r.id,
+        "name":       r.filename,
+        "type":       r.file_type,
+        "steps":      r.step_count,                      # ✅ correct field
+        "tokens":     r.total_tokens,                    # ✅ use property
+        "in_tokens":  r.input_tokens,
+        "out_tokens": r.output_tokens,
+        "dur":        r.duration_s,                      # ✅ use property
+        "ok":         r.status == "ok",                  # ✅ derive from status field
+        "time_ms":    int(r.created_at.timestamp() * 1000),
+        "error":      r.error_message,
+        "prompt_used": "",                               # ✅ field doesn't exist, return empty
+        "xml_output":  "",                               # ✅ field doesn't exist, return empty
     })
+
+@login_required(login_url='/')
+@require_POST
+def informatica_save_api_settings(request):
+    try:
+        data = json.loads(request.body)
+        api_key    = data.get("apiKey", "").strip()
+        model      = data.get("model")
+        max_tokens = int(data.get("maxTokens", 16000))
+        timeout    = int(data.get("timeout", 180))
+
+        obj, _ = UserApiSettings.objects.update_or_create(
+            user=request.user,
+            defaults={
+                "api_key": api_key,
+                "model": model,
+                "max_tokens": max_tokens,
+                "timeout": timeout,
+            }
+        )
+
+        return JsonResponse({"status": "ok"})
+    except Exception as e:
+        return JsonResponse({"status": "error", "msg": str(e)}, status=400)
+    
+
+
+@login_required(login_url='/')
+@require_GET
+def informatica_get_api_settings(request):
+    try:
+        obj = UserApiSettings.objects.filter(user=request.user).first()
+        if not obj:
+            return JsonResponse({"status": "no_api", "apiKey": "", "model": "", "maxTokens": 16000, "timeout": 180})
+        return JsonResponse({
+            "status": "ok",
+            "apiKey": obj.api_key,
+            "model": obj.model,
+            "maxTokens": obj.max_tokens,
+            "timeout": obj.timeout
+        })
+    except Exception as e:
+        return JsonResponse({"status": "error", "msg": str(e)}, status=400)
+
+

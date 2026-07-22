@@ -681,16 +681,15 @@ def generate_pentaho_files(request):
 @login_required(login_url='/')
 def dashboard(request):
     settings_obj = UserApiSettings.objects.last()
-
-    model = settings_obj.model
-    max_tokens = settings_obj.max_tokens
-    timeout = settings_obj.timeout
-    api_key = settings_obj.api_key
+    model = settings_obj.model if settings_obj != None else ""
+    max_tokens = settings_obj.max_tokens if settings_obj != None else ""
+    timeout = settings_obj.timeout if settings_obj != None else ""
+    api_key = settings_obj.api_key if settings_obj != None else ""
 
     return render(request, "dashboard.html", {
        "active_page": "dashboard", "api_key": api_key or "", "model": model, "max_tokens": max_tokens, "timeout": timeout
     })
-
+ 
 
 # ── Dashboard stats API ───────────────────────────────────────────────────────
 # @login_required(login_url='/')
@@ -1241,6 +1240,7 @@ def generate_sql_preview(request):
             output_tokens=usage.get("output_tokens", 0),
             duration_ms=int(time.time() * 1000) - t0,
         )
+        
 
         return JsonResponse({
             "sql":          sql,
@@ -1439,7 +1439,7 @@ def get_api_settings(request):
     try:
         obj = UserApiSettings.objects.filter(user=request.user).first()
         if not obj:
-            return JsonResponse({"status": "ok", "apiKey": "", "model": "", "maxTokens": 16000, "timeout": 180})
+            return JsonResponse({"status": "no_api", "apiKey": "", "model": "", "maxTokens": 16000, "timeout": 180})
         return JsonResponse({
             "status": "ok",
             "apiKey": obj.api_key,

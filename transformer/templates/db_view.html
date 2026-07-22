@@ -774,7 +774,7 @@ function openRenameColModal(){
 function updateRenameSQL(){
   const old=document.getElementById('renameColSelect').value;
   const nw=document.getElementById('renameColNew').value.trim();
-  const tableName=getTableName()||'<table>';
+  const tableName=getTableName()||'<table>' ;
   document.getElementById('renameColSQL').textContent=nw
     ?`ALTER TABLE ${tableName} RENAME COLUMN ${old} TO ${nw};`
     :'';

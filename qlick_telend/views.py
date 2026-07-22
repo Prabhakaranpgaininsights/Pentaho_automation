@@ -60,6 +60,7 @@ from django.views.decorators.http import require_http_methods
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.forms import AuthenticationForm
 from .models import GenerationLog, GeneratedFile, UserApiSettings, UserPreference
+from django.views.decorators.http  import require_http_methods,require_GET,require_POST
 from django.contrib import messages
 from django.utils import timezone
 from datetime import timedelta
@@ -67,6 +68,9 @@ from django.db.models import Avg, Count, Q, Sum
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
+
+FT_PROCESS  = "process"
+FT_QVS = "qvs"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # AUTH VIEWS (unchanged)
@@ -1216,6 +1220,16 @@ def talend_generator_page(request):
         "model":       model_name,
     })
 
+@login_required(login_url='/')
+def qvs_generator_page(request):
+    settings_obj = UserApiSettings.objects.last()
+    model_name   = (settings_obj.model if settings_obj else "—").replace("claude-", "")
+    return render(request, "qvs_generator.html", {
+        "active_page": "qvs_generator",
+        "model":       model_name,
+    })
+
+
 
 @login_required(login_url='/')
 @csrf_exempt
@@ -1325,10 +1339,10 @@ def dashboard_talend_stats(request):
     now = timezone.now()
 
     settings_obj  = UserApiSettings.objects.last()
-    model         = settings_obj.model
-    max_tokens    = settings_obj.max_tokens
-    timeout       = settings_obj.timeout
-    api_key       = settings_obj.api_key
+    # model         = settings_obj.model
+    # max_tokens    = settings_obj.max_tokens
+    # timeout       = settings_obj.timeout
+    # api_key       = settings_obj.api_key
 
     week_ago  = now - timedelta(days=7)
     month_ago = now - timedelta(days=30)
@@ -1348,8 +1362,8 @@ def dashboard_talend_stats(request):
     total_in_tok  = tok["tin"]  or 0
     total_out_tok = tok["tout"] or 0
 
-    ktr_count = qs.filter(file_type="ktr", status="ok").count()
-    kjb_count = qs.filter(file_type="kjb", status="ok").count()
+    process_count = qs.filter(file_type="process", status="ok").count()
+    qvs_count = qs.filter(file_type="qvs", status="ok").count()
 
     daily = []
     for i in range(6, -1, -1):
@@ -1382,10 +1396,11 @@ def dashboard_talend_stats(request):
         })
 
     return JsonResponse({
-        "model":          model,
-        "max_tokens":     max_tokens,
-        "timeout":        timeout,
-        "api_key":        api_key,
+        "model": settings_obj.model if settings_obj else "",
+        "max_tokens": settings_obj.max_tokens if settings_obj else None,
+        "timeout": settings_obj.timeout if settings_obj else None,
+        "api_key": settings_obj.api_key if settings_obj else "",
+
         "total_calls":    total_calls,
         "calls_delta":    calls_delta,
         "total_files":    total_files,
@@ -1394,9 +1409,210 @@ def dashboard_talend_stats(request):
         "success_rate":   success_rate,
         "total_in_tok":   total_in_tok,
         "total_out_tok":  total_out_tok,
-        "ktr_count":      ktr_count,
-        "kjb_count":      kjb_count,
+
+        "process_count": process_count,
+        "qvs_count":      qvs_count,
         "daily":          daily,
         "activity":       activity,
         "history":        history,
     })
+
+
+
+@login_required(login_url='/')
+@require_GET
+def talend_history_list(request):
+    file_type = request.GET.get("type", "").lower().strip()
+    page      = max(1, int(request.GET.get("page", 1)))
+    limit     = min(100, int(request.GET.get("limit", 50)))
+    search    = request.GET.get("q", "").strip()
+
+    qs = GenerationLog.objects.filter(platform="talend")
+    if file_type in ("process", "qvs"):
+        qs = qs.filter(file_type=file_type)
+    if search:
+        qs = qs.filter(filename__icontains=search)
+
+    total       = qs.count()
+    total_pages = max(1, (total + limit - 1) // limit)
+    offset      = (page - 1) * limit
+    rows        = qs[offset: offset + limit]
+
+    def row_to_dict(r):
+        return {
+            "id": r.id, "name": r.filename, "type": r.file_type, "steps": r.step_count,
+            "tokens": r.total_tokens, "dur": r.duration_s, "ok": r.status == "ok",
+            "time_ms": int(r.created_at.timestamp() * 1000), "error": r.error_message,
+        }
+
+    return JsonResponse({
+        "total": total, "page": page, "limit": limit, "total_pages": total_pages,
+        "type": file_type or "all", "search": search,
+        "rows": [row_to_dict(r) for r in rows],
+    })
+
+@login_required(login_url='/')
+@csrf_exempt
+@require_http_methods(["POST"])
+def talend_clear_history(request):
+    deleted, _ = GenerationLog.objects.all().delete()
+    return JsonResponse({"deleted": deleted})
+
+
+@login_required(login_url='/')
+@require_POST
+def talend_save_api_settings(request):
+    try:
+        data = json.loads(request.body)
+        api_key    = data.get("apiKey", "").strip()
+        model      = data.get("model")
+        max_tokens = int(data.get("maxTokens", 16000))
+        timeout    = int(data.get("timeout", 180))
+
+        obj, _ = UserApiSettings.objects.update_or_create(
+            user=request.user,
+            defaults={
+                "api_key": api_key,
+                "model": model,
+                "max_tokens": max_tokens,
+                "timeout": timeout,
+            }
+        )
+
+        return JsonResponse({"status": "ok"})
+    except Exception as e:
+        return JsonResponse({"status": "error", "msg": str(e)}, status=400)
+    
+
+@login_required(login_url='/')
+@require_GET
+def talend_get_api_settings(request):
+    try:
+        obj = UserApiSettings.objects.filter(user=request.user).first()
+        if not obj:
+            return JsonResponse({"status": "no_api", "apiKey": "", "model": "", "maxTokens": 16000, "timeout": 180})
+        return JsonResponse({
+            "status": "ok",
+            "apiKey": obj.api_key,
+            "model": obj.model,
+            "maxTokens": obj.max_tokens,
+            "timeout": obj.timeout
+        })
+    except Exception as e:
+        return JsonResponse({"status": "error", "msg": str(e)}, status=400)
+
+  
+
+@login_required(login_url='/')
+@require_GET
+def talend_history_detail(request, pk):
+    try:
+        r = GenerationLog.objects.get(pk=pk)
+
+    except GenerationLog.DoesNotExist:
+        return JsonResponse({"error": "Record not found"}, status=404)
+
+    return JsonResponse({
+        "id":         r.id,
+        "name":       r.filename,
+        "type":       r.file_type,
+        "steps":      r.step_count,                      # ✅ correct field
+        "tokens":     r.total_tokens,                    # ✅ use property
+        "in_tokens":  r.input_tokens,
+        "out_tokens": r.output_tokens,
+        "dur":        r.duration_s,                      # ✅ use property
+        "ok":         r.status == "ok",                  # ✅ derive from status field
+        "time_ms":    int(r.created_at.timestamp() * 1000),
+        "error":      r.error_message,
+        "prompt_used": "",                               # ✅ field doesn't exist, return empty
+        "xml_output":  "",                               # ✅ field doesn't exist, return empty
+    })
+
+
+
+
+# ── List all stored files (paginated) ──────────────────────────────────────
+@login_required(login_url='/')
+@require_http_methods(["GET"])
+def talend_downloads_list(request):
+    ftype  = request.GET.get('type', 'all')
+    source = request.GET.get('source', 'all')
+    q      = request.GET.get('q', '').strip()
+    page   = max(1, int(request.GET.get('page', 1)))
+    limit  = int(request.GET.get('limit', 20))
+
+    qs = GeneratedFile.objects.all()
+    if ftype  != 'all': qs = qs.filter(file_type=ftype)
+    if source != 'all': qs = qs.filter(source=source)
+    if q:               qs = qs.filter(name__icontains=q)
+
+    total       = qs.count()
+    total_pages = max(1, (total + limit - 1) // limit)
+    rows        = qs[(page-1)*limit : page*limit]
+
+    return JsonResponse({
+        'total':       total,
+        'total_pages': total_pages,
+        'page':        page,
+        'limit':       limit,
+        'rows': [{
+            'id':       f.id,
+            'name':     f.name,
+            'type':     f.file_type,
+            'size':     f.size_display(),
+            'source':   f.source,
+            'time_ms':  int(f.created_at.timestamp() * 1000),
+            'url':      request.build_absolute_uri(f.file.url),
+        } for f in rows],
+    })
+
+# ── Downloads stats (for badge counts) ─────────────────────────────────────
+@login_required(login_url='/')
+@require_http_methods(["GET"])
+def talend_downloads_stats(request):
+    return JsonResponse({
+        'total': GeneratedFile.objects.count(),
+        'process':   GeneratedFile.objects.filter(file_type='process').count(),
+        'qvs':   GeneratedFile.objects.filter(file_type='qvs').count(),
+        'sql':   GeneratedFile.objects.filter(file_type='sql').count(),
+    })
+
+
+
+# @login_required(login_url='/')
+# def dashboard_talend_stats(request):
+#     now = timezone.now()
+#     settings_obj = UserApiSettings.objects.last()
+
+
+
+#     qs = GenerationLog.objects.filter(platform="talend")
+#     qs_week  = qs.filter(created_at__gte=now - timedelta(days=7))
+#     qs_month = qs.filter(created_at__gte=now - timedelta(days=30))
+
+#     total_calls  = qs.count()
+#     calls_delta = qs_week.count()
+
+#     total_files  = qs.filter(status="ok").count()
+#     files_delta  = qs_month.filter(status="ok").count()
+
+#     tok           = qs.aggregate(tin=Sum("input_tokens"), tout=Sum("output_tokens"))
+#     total_in_tok  = tok["tin"]  or 0
+#     total_out_tok = tok["tout"] or 0
+
+#     fail_count   = qs.filter(status="error").count()
+#     success_rate = round((total_files / total_calls * 100) if total_calls else 0, 1)
+
+#     _count = qs.filter(file_type="ktr", status="ok").count()
+#     kjb_count = qs.filter(file_type="kjb", status="ok").count()
+
+
+#     return JsonResponse({
+
+#         "total_calls": total_calls, "calls_delta": calls_delta,
+#         "total_files":total_files,"files_delta": files_delta,
+#         "fail_count": fail_count, "success_rate": success_rate,
+#         "total_in_tok":total_in_tok, "total_out_tok":total_out_tok
+
+#     })
+

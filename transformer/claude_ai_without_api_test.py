@@ -45,7 +45,6 @@ def ask_claude(prompt_text: str) -> str:
         messages = page.locator('.font-claude-message')
         last_message = messages.last
         result = last_message.inner_text()
-
         browser.close()
         return result
 

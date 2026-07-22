@@ -29,6 +29,8 @@ class Migration(migrations.Migration):
                 ('error_message', models.TextField(blank=True, default='')),
                 ('created_at', models.DateTimeField(default=django.utils.timezone.now)),
             ],
+
+            
             options={
                 'verbose_name': 'Generation Log',
                 'verbose_name_plural': 'Generation Logs',

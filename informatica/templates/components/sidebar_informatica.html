@@ -161,10 +161,6 @@
       <a class="sbi-link {% if active_page == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
         <span class="sbi-ico">📊</span> Dashboard
       </a>
-      <a class="sbi-link {% if active_page == 'informatica_generator' %}active{% endif %}" href="{% url 'informatica_generator' %}">
-        <span class="sbi-ico">⚙️</span> File Generator
-        <span class="sbi-nav-new">New</span>
-      </a>
     </div>
 
     <div class="sbi-section" style="margin-top:.75rem">
@@ -172,10 +168,10 @@
       <!-- All three route to the same generator page — the page's Generate
            button POSTs to generate_informatica; there is no GET view for
            that endpoint, so nav links must never point at it directly. -->
-      <a class="sbi-link {% if active_page == 'informatica_generator' %}active{% endif %}" href="{% url 'informatica_generator' %}">
+      <a class="sbi-link {% if active_page == 'generate_new_mapping' %}active{% endif %}" href="{% url 'generate_new_mapping' %}">
         <span class="sbi-ico">🗺️</span> New Mapping
       </a>
-      <a class="sbi-link {% if active_page == 'informatica_generator' %}active{% endif %}" href="{% url 'informatica_generator' %}">
+      <a class="sbi-link {% if active_page == 'generate_new_workflow' %}active{% endif %}" href="{% url 'generate_new_workflow' %}">
         <span class="sbi-ico">🧩</span> New Workflow
       </a>
       <a class="sbi-link {% if active_page == 'informatica_generator' %}active{% endif %}" href="{% url 'informatica_generator' %}">
@@ -185,17 +181,17 @@
 
     <div class="sbi-section" style="margin-top:.75rem">
       <div class="sbi-label">History</div>
-      <button class="sbi-link" onclick="openHistory('ktr')">
+      <button class="sbi-link" onclick="openHistory('mapping')">
         <span class="sbi-ico">🗺️</span> Mappings
-        <span class="sbi-badge" id="sbKtrCount">—</span>
+        <span class="sbi-badge" id="sbmapping_count">—</span>
       </button>
-      <button class="sbi-link" onclick="openHistory('kjb')">
+      <button class="sbi-link" onclick="openHistory('workflow')">
         <span class="sbi-ico">🧩</span> Workflows
-        <span class="sbi-badge" id="sbKjbCount">—</span>
+        <span class="sbi-badge" id="sbworkflow_count">—</span>
       </button>
       <button class="sbi-link" onclick="openDownloads()">
         <span class="sbi-ico">📦</span> Downloads
-        <span class="sbi-badge" id="sbDlCount">—</span>
+        <span class="sbi-badge" id="informatica_sbDlCount">—</span>
       </button>
     </div>
 
@@ -222,8 +218,8 @@
   <!-- ══ Fixed: Footer ══ -->
   <div class="sbi-footer">
     <div class="sbi-footer-meta">
-      Model: <strong id="sbModel">{{ model }}</strong><br>
-      Status: <strong id="sbStatus" style="color:var(--muted)">● Loading…</strong>
+      Model: <strong id="informatica_sbModel">{{ model }}</strong><br>
+      Status: <strong id="informatica_sbStatus" style="color:var(--muted)">● Loading…</strong>
     </div>
 
     <div class="sbi-user-row">

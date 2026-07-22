@@ -1,0 +1,741 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Informatica File Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0d0f14; --surface: #151820; --surface2: #1c2030; --border: #2a2f3d;
+  --accent: #7c3aed; --accent-rgb: 124,58,237; --accent-hover: #6d28d9;
+  --success: #22c55e; --error: #ef4444;
+  --text: #e8eaf0; --muted: #6b7280;
+  --sans: 'Inter', sans-serif; --mono: 'Courier New', monospace;
+}
+body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
+
+/* ── Shell ─────────────────────────────────────────────────────────────── */
+.shell   { display: flex; min-height: 100vh; }
+.main    { flex: 1; overflow-y: auto; padding: 2rem 2rem 3rem; }
+@media(max-width:800px) { .sidebar-info { display:none; } .main { padding:1.25rem; } }
+
+/* ── Top bar ─────────────────────────────────────────────────────────────── */
+.topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.75rem; }
+.topbar-left h1 { font-size:20px; font-weight:600; color:var(--text); }
+.topbar-left p  { font-size:13px; color:var(--muted); margin-top:2px; }
+.topbar-right   { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.tb-btn { display:inline-flex; align-items:center; gap:6px; padding:7px 14px; border-radius:8px; border:1px solid var(--border); background:var(--surface2); color:var(--muted); font-size:13px; font-weight:500; cursor:pointer; transition:all .15s; text-decoration:none; font-family:var(--sans); }
+.tb-btn:hover { border-color:var(--accent); color:#c4b5fd; }
+.tb-btn.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+.tb-btn.primary:hover { background:var(--accent-hover); }
+
+/* ── Content ─────────────────────────────────────────────────────────────── */
+.subtitle { font-size:13px; color:var(--muted); margin-bottom:1.5rem; }
+.subtitle code { color:#c4b5fd; background:rgba(var(--accent-rgb),0.15); padding:1px 5px; border-radius:4px; }
+
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; }
+.grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:1rem; }
+@media(max-width:760px) { .grid2 { grid-template-columns:1fr; } }
+.full { grid-column:1 / -1; }
+
+.card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1.2rem 1.3rem; }
+.card-title { font-size:13px; font-weight:600; color:var(--text); margin-bottom:.85rem; display:flex; align-items:center; gap:8px; }
+
+.metric { background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:.7rem 12rem; }
+.metric-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:3px; text-align: center; }
+.metric-value { font-size:24px; font-weight:600; color:var(--text); }
+.metric-value.mapping { color:#c4b5fd; }
+.metric-value.workflow { color:#34d399; display: flex; 
+    justify-content: center; /* Horizontal center */
+    align-items: center;     /* Vertical center */ }
+
+.drop-zone { border:2px dashed var(--border); border-radius:10px; padding:2rem 1rem; text-align:center; cursor:pointer; transition:all .15s; background:var(--surface2); }
+.drop-zone:hover, .drop-zone.drag { border-color:var(--accent); background:rgba(var(--accent-rgb),.08); }
+.drop-zone.has-file { border-color:var(--success); background:rgba(34,197,94,.05); }
+.drop-icon { font-size:28px; margin-bottom:8px; }
+.drop-label { font-size:14px; color:var(--text); font-weight:500; }
+.drop-hint { font-size:12px; color:var(--muted); margin-top:4px; }
+.drop-filename { font-size:13px; color:var(--success); font-weight:500; margin-top:6px; font-family:var(--mono); }
+#fileInput { display:none; }
+
+textarea { width:100%; border:1px solid var(--border); border-radius:8px; padding:.75rem; font-size:12.5px; font-family:var(--mono); resize:vertical; outline:none; background:var(--surface2); color:var(--text); line-height:1.6; }
+textarea:focus { border-color:var(--accent); }
+textarea::placeholder { color:var(--muted); }
+.step-area { height:260px; }
+.xml-area  { height:310px; }
+
+.tabs { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:.75rem; }
+.tab { padding:5px 12px; border-radius:20px; font-size:12px; font-weight:500; cursor:pointer; border:1px solid var(--border); background:var(--surface2); color:var(--muted); transition:all .12s; white-space:nowrap; font-family:var(--sans); }
+.tab:hover { border-color:var(--accent); color:#c4b5fd; }
+.tab.active.mapping { background:var(--accent); color:#fff; border-color:var(--accent); }
+.tab.active.workflow { background:#16a34a; color:#fff; border-color:#16a34a; }
+
+.file-list { display:flex; flex-direction:column; gap:6px; }
+.file-row { display:flex; align-items:center; gap:8px; padding:7px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface2); cursor:pointer; transition:background .1s; }
+.file-row:hover { background:rgba(var(--accent-rgb),.08); }
+.file-row.active { border-color:var(--accent); background:rgba(var(--accent-rgb),.12); }
+.badge { padding:2px 8px; border-radius:4px; font-size:10px; font-weight:700; }
+.badge.mapping { background:rgba(var(--accent-rgb),.2); color:#c4b5fd; }
+.badge.workflow { background:rgba(34,197,94,.15); color:#86efac; }
+.file-row-name { font-family:var(--mono); font-size:12px; color:var(--text); flex:1; }
+.file-row-lines { font-size:11px; color:var(--muted); }
+
+.btn { display:inline-flex; align-items:center; gap:6px; padding:.55rem 1.1rem; border-radius:8px; border:1px solid transparent; font-size:13px; font-weight:500; cursor:pointer; transition:all .12s; white-space:nowrap; font-family:var(--sans); }
+.btn-primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+.btn-primary:hover { background:var(--accent-hover); }
+.btn-primary:disabled { background:var(--border); color:var(--muted); cursor:not-allowed; }
+.btn-outline { background:var(--surface2); color:var(--muted); border-color:var(--border); }
+.btn-outline:hover { background:var(--border); color:var(--text); }
+.btn-outline:disabled { opacity:.45; cursor:not-allowed; }
+.btn-green { background:#16a34a; color:#fff; border-color:#16a34a; }
+.btn-green:hover { background:#15803d; }
+.btn-green:disabled { opacity:.45; cursor:not-allowed; }
+.btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:1rem; align-items:center; }
+
+.status { margin-top:.85rem; padding:.6rem .9rem; border-radius:8px; font-size:13px; display:flex; align-items:center; gap:8px; line-height:1.4; }
+.s-idle { background:var(--surface2); color:var(--muted); border:1px solid var(--border); }
+.s-load { background:rgba(var(--accent-rgb),.1); color:#c4b5fd; border:1px solid rgba(var(--accent-rgb),.3); }
+.s-ok   { background:rgba(34,197,94,.08); color:#86efac; border:1px solid rgba(34,197,94,.3); }
+.s-err  { background:rgba(239,68,68,.1); color:#fca5a5; border:1px solid rgba(239,68,68,.3); }
+.s-warn { background:rgba(234,179,8,.08); color:#fde68a; border:1px solid rgba(234,179,8,.3); }
+
+.spinner { width:14px; height:14px; border:2px solid currentColor; border-top-color:transparent; border-radius:50%; animation:spin .6s linear infinite; flex-shrink:0; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+.seg { display:flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+.seg-btn { padding:5px 14px; font-size:12px; font-weight:500; cursor:pointer; background:var(--surface2); color:var(--muted); border:none; transition:all .12s; font-family:var(--sans); }
+.seg-btn.on { background:var(--accent); color:#fff; }
+.toggle-row { display:flex; align-items:center; gap:10px; margin-bottom:1rem; }
+.toggle-label { font-size:13px; color:var(--muted); }
+.ex-link { font-size:12px; color:#c4b5fd; cursor:pointer; text-decoration:underline; background:none; border:none; margin-left:auto; font-family:var(--sans); }
+
+.progress-wrap { height:3px; background:var(--border); border-radius:2px; margin-top:8px; overflow:hidden; }
+.progress-bar  { height:100%; background:var(--accent); border-radius:2px; transition:width .3s; width:0%; }
+
+.debug-box { margin-top:8px; font-size:11px; font-family:var(--mono); color:var(--muted); background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:6px 8px; max-height:80px; overflow:auto; display:none; }
+.footer { margin-top:2rem; font-size:12px; color:var(--muted); text-align:center; }
+
+.toast { position:fixed; bottom:1.5rem; right:1.5rem; background:var(--surface); border:1px solid var(--border); color:var(--text); font-size:13px; padding:10px 16px; border-radius:8px; z-index:9999; opacity:0; transform:translateY(8px); transition:all .25s; pointer-events:none; }
+.toast.show { opacity:1; transform:translateY(0); }
+.toast.ok  { border-color:rgba(34,197,94,.4);  color:#86efac; }
+.toast.err { border-color:rgba(239,68,68,.4);  color:#fca5a5; }
+
+@keyframes micPulse {
+  0%,100% { opacity:1; transform:scale(1); }
+  50%      { opacity:.4; transform:scale(1.3); }
+}
+#micBtn.active {
+  background:rgba(239,68,68,.12);
+  border-color:rgba(239,68,68,.4);
+  color:#fca5a5;
+}
+#micBtn.active:hover {
+  background:rgba(239,68,68,.22);
+}
+
+/* Informatica page badge in topbar */
+.plat-chip {
+  display:inline-flex; align-items:center; gap:6px;
+  background:rgba(var(--accent-rgb),.14); border:1px solid rgba(var(--accent-rgb),.32);
+  color:#c4b5fd; padding:5px 12px; border-radius:20px; font-size:12px; font-weight:600;
+}
+.plat-chip-dot { width:7px; height:7px; border-radius:50%; background:#a78bfa; box-shadow:0 0 5px rgba(167,139,250,.6); }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ── Sidebar (Informatica-themed) ──────────────────────────────────── -->
+  {% include 'components/sidebar_informatica.html' %}
+
+  <!-- ── Main ───────────────────────────────────────────────────────────── -->
+  <main class="main">
+
+    <!-- Top bar -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>🟣 New Workflow Generator</h1>
+        <p>Generate PowerCenter Workflow XML from step instructions</p>
+      </div>
+      <div class="topbar-right">
+        <span class="plat-chip"><span class="plat-chip-dot"></span> PowerCenter</span>
+      </div>
+    </div>
+
+    <p class="subtitle">Upload a step-file or paste instructions — Claude generates valid PowerCenter <code>Workflow</code> XML you can import into the Informatica Repository Manager.</p>
+
+    <div class="toggle-row">
+      <span class="toggle-label">Input mode:</span>
+      <div class="seg">
+        <button class="seg-btn on" id="modeFile"  onclick="setMode('file')">Upload File</button>
+        <button class="seg-btn"    id="modePaste" onclick="setMode('paste')">Paste Text</button>
+      </div>
+
+      <!-- 🎙 MIC BUTTON — only shows in paste mode -->
+      <button id="micBtn" onclick="toggleMic()"
+        style="display:none;margin-left:auto;align-items:center;gap:7px;
+               padding:6px 14px;border-radius:8px;border:1px solid var(--border);
+               background:var(--surface2);color:var(--muted);font-size:13px;
+               font-weight:500;cursor:pointer;transition:all .2s;font-family:var(--sans);">
+        🎙 Start Mic
+      </button>
+    </div>
+
+    <!-- mic status strip -->
+    <div id="micStatus" style="display:none;align-items:center;gap:8px;
+         padding:7px 12px;border-radius:8px;margin-bottom:.75rem;font-size:12px;
+         background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);color:#fca5a5;">
+      <span id="micDot" style="width:8px;height:8px;border-radius:50%;
+            background:#ef4444;animation:micPulse 1s ease-in-out infinite;flex-shrink:0"></span>
+      <span id="micStatusText">Listening…</span>
+      <span id="micInterim" style="color:var(--muted);font-style:italic;margin-left:4px"></span>
+    </div>
+
+    <div class="grid2">
+
+      <!-- LEFT: Input -->
+      <div class="card">
+        <div class="card-title">
+          📋 Step Instructions
+          <button class="ex-link" onclick="loadExample()">Load example</button>
+        </div>
+
+        <div id="dropZone" class="drop-zone"
+             onclick="document.getElementById('fileInput').click()"
+             ondragover="onDrag(event,true)" ondragleave="onDrag(event,false)" ondrop="onDrop(event)">
+          <div class="drop-icon">📂</div>
+          <div class="drop-label">Click to browse or drag &amp; drop</div>
+          <div class="drop-hint">Accepts .txt, .md, or any UTF-8 text file</div>
+          <div class="drop-filename" id="dropName"></div>
+        </div>
+        <input type="file" id="fileInput" accept=".txt,.md,.text" onchange="onFileSelect(event)" />
+
+        <textarea id="pasteArea" class="step-area" style="display:none"
+          placeholder="Paste your step instructions here.
+
+--- WORKFLOW: wf_daily_etl ---
+Tasks:
+1. Start
+2. Session: s_m_load_customers (mapping: m_load_customers)
+3. End"></textarea>
+
+        <div class="btns">
+          <button class="btn btn-primary" id="genBtn" onclick="generate()">⚡ Generate Files</button>
+          <button class="btn btn-outline" onclick="clearAll()">Clear</button>
+        </div>
+        <div id="statusBar" class="status s-idle">Ready — upload a file or paste instructions.</div>
+        <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+        <div class="debug-box" id="debugBox"></div>
+      </div>
+
+      <!-- RIGHT: Summary + file list -->
+      <div class="card">
+        <div class="card-title">📊 Summary</div>
+        <div class="grid3">
+          <div class="metric"><div class="metric-label">Workflows</div><div class="metric-value workflow" id="wfCount">0</div></div>
+        </div>
+
+        <div class="card-title" style="margin-top:1rem">📁 Generated Files</div>
+        <div id="fileList" class="file-list">
+          <div style="font-size:13px;color:var(--muted);padding:4px 0">No files generated yet.</div>
+        </div>
+
+        <div class="btns">
+          <button class="btn btn-green"   id="dlAllBtn" onclick="downloadAll()"     disabled>⬇ Download All (.zip)</button>
+          <button class="btn btn-outline" id="dlOneBtn" onclick="downloadCurrent()" disabled>Download Selected</button>
+          <button class="btn btn-outline"               onclick="copyXml()">Copy XML</button>
+        </div>
+      </div>
+
+      <!-- BOTTOM: XML preview -->
+      <div class="card full">
+        <div class="card-title">📄 XML Preview</div>
+        <div id="xmlTabs" class="tabs"></div>
+        <textarea id="xmlArea" class="xml-area" readonly placeholder="Select a file above to preview its XML…"></textarea>
+      </div>
+
+    </div>
+    <div class="footer">Powered by <strong>Gain Insights</strong> · Informatica PowerCenter</div>
+    <!-- ── Toast ── -->
+    <div class="toast" id="toast"></div>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+
+function toast(msg, type = "ok") {
+    const showToast = localStorage.getItem('pref_toast');
+    if (showToast === 'false') return;
+    const el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.className = "toast show " + type;
+    if (el._t) clearTimeout(el._t);
+    el._t = setTimeout(() => { el.classList.remove("show"); }, 2800);
+}
+
+const EXAMPLE = `--- MAPPING: m_load_customers ---
+Steps:
+1. Source Qualifier — Read from "raw.customers": SELECT id, name, email, status, created_at FROM raw.customers WHERE status = 'ACTIVE'
+2. Filter Transformation — Keep rows where email IS NOT NULL
+3. Expression Transformation — Rename: id->customer_id, name->full_name, email->email_address; trim whitespace from full_name
+4. Target Definition — Insert into "dw.dim_customer", truncate before load
+
+--- MAPPING: m_load_orders ---
+Steps:
+1. Source Qualifier — Read from "raw.orders": SELECT order_id, customer_id, order_date, total_amount, status FROM raw.orders
+2. Filter Transformation — Keep rows where status IN ('COMPLETED','SHIPPED')
+3. Sorter Transformation — Sort by order_date ASC
+4. Target Definition — Insert into "dw.fact_orders"
+
+--- WORKFLOW: wf_daily_etl ---
+Tasks:
+1. Start
+2. Session: s_m_load_customers (mapping: m_load_customers, abort on error)
+3. Session: s_m_load_orders (mapping: m_load_orders, abort on error)
+4. End`;
+
+let inputMode = 'file', uploadedContent = '', generatedFiles = {}, activeFile = null;
+
+/* ── Platform Config ── */
+const PLATFORM_CONFIG = {
+  pentaho: {
+    statsUrl:      "{% url 'dashboard_stats' %}",
+    clearUrl:      "{% url 'dashboard_clear_history' %}",
+    historyUrl:    "/dashboard/history/",
+    detailUrl:     "/dashboard/history/",
+    title:         "Pentaho Dashboard",
+    subtitle:      "Pentaho PDI · AI File Generator",
+    platform:      "Pentaho PDI",
+    accentCss:     "plat-pentaho",
+    file1Label:    "KTR Files",
+    file2Label:    "KJB Files",
+    file1Key:      "ktr_count",
+    file2Key:      "kjb_count",
+    stepsLabel:    "Steps",
+    histTabs:      [
+      {id:"tabAll",  type:"all", label:"All"},
+      {id:"tabKtr",  type:"ktr", label:"KTR"},
+      {id:"tabKjb",  type:"kjb", label:"KJB"},
+    ],
+    badgeColor:    "rgba(79,70,229,.18)",
+    badgeText:     "#a5b4fc",
+    badgeLabel:    "Pentaho",
+    actTypeMap:    {ktr:"ktr", kjb:"kjb", sql:"sql", err:"err"},
+    histBadgeMap:  {ktr:"tdb-ktr", kjb:"tdb-kjb", sql:"tdb-sql", zip:"tdb-zip"},
+  },
+  talend: {
+    statsUrl:      "{% url 'dashboard_talend_stats' %}",
+    clearUrl:      "{% url 'dashboard_clear_history' %}",
+    historyUrl:    "/dashboard/history/",
+    detailUrl:     "/dashboard/history/",
+    title:         "Talend · Qlik Dashboard",
+    subtitle:      "Talend Studio + Qlik Sense · AI Platform",
+    platform:      "Talend · Qlik",
+    accentCss:     "plat-talend",
+    file1Label:    "Talend Projects",
+    file2Label:    "Qlik Scripts",
+    file1Key:      "ktr_count",
+    file2Key:      "kjb_count",
+    stepsLabel:    "Components",
+    histTabs:      [
+      {id:"tabAll",     type:"all",  label:"All"},
+      {id:"tabProcess", type:"proc", label:"Talend"},
+      {id:"tabQvs",     type:"qvs",  label:"Qlik"},
+    ],
+    badgeColor:    "rgba(230,82,15,.15)",
+    badgeText:     "#ffb380",
+    badgeLabel:    "Talend",
+    actTypeMap:    {ktr:"process", kjb:"qvs", sql:"connection", err:"err"},
+    histBadgeMap:  {ktr:"tdb-process", kjb:"tdb-qvs", sql:"tdb-conn", zip:"tdb-zip", item:"tdb-item"},
+  },
+  informatica: {
+    statsUrl:      "{% url 'dashboard_informatica_stats' %}",
+    clearUrl:      "{% url 'dashboard_clear_history' %}",
+    historyUrl:    "/dashboard/history/",
+    detailUrl:     "/dashboard/history/",
+    title:         "Informatica Dashboard",
+    subtitle:      "Informatica PowerCenter · AI File Generator",
+    platform:      "Informatica PowerCenter",
+    accentCss:     "plat-informatica",
+    file1Label:    "Mapping Files",
+    file2Label:    "Workflow Files",
+    file1Key:      "ktr_count",
+    file2Key:      "kjb_count",
+    stepsLabel:    "Transformations",
+    histTabs:      [
+      {id:"tabAll",      type:"all",  label:"All"},
+      {id:"tabMapping",  type:"ktr",  label:"Mapping"},
+      {id:"tabWorkflow", type:"kjb",  label:"Workflow"},
+    ],
+    badgeColor:    "rgba(124,58,237,.18)",
+    badgeText:     "#c4b5fd",
+    badgeLabel:    "Informatica",
+    actTypeMap:    {ktr:"ktr", kjb:"kjb", sql:"sql", err:"err"},
+    histBadgeMap:  {ktr:"tdb-ktr", kjb:"tdb-kjb", sql:"tdb-sql", zip:"tdb-zip", item:"tdb-item"},
+  }
+};
+
+let curPlat = localStorage.getItem('activePlatform') || 'pentaho';
+let histState = { type:"all", page:1, limit:50, search:"", total:0, totalPages:1 };
+function openHistory(type) {
+  const cfg = PLATFORM_CONFIG[curPlat];
+  histState.type = type; histState.page = 1; histState.search = "";
+  document.getElementById("histSearchInput").value = "";
+  document.getElementById("historyModalTitle").textContent = "📋 " + cfg.platform + " History";
+  highlightHistTab(type);
+  openModal("historyModal");
+  fetchHistory();
+}
+
+
+async function fetchHistory() {
+  const cfg = PLATFORM_CONFIG[curPlat];
+  const body = document.getElementById("histTableBody");
+  body.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:1.5rem"><span class="skeleton" style="width:120px;height:14px">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td></tr>`;
+  const params = new URLSearchParams({ type: histState.type, page: histState.page, limit: histState.limit, q: histState.search });
+  try {
+    const res = await fetch(`${cfg.historyUrl}?${params}`, { headers: { "X-CSRFToken": CSRF_TOKEN } });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    histState.total = data.total; histState.totalPages = data.total_pages;
+    renderHistoryModal(data);
+  } catch (e) { body.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--error);padding:1.5rem">✗ Failed: ${esc(e.message)}</td></tr>`; }
+}
+
+async function openModal(id) {
+  if (id === "apiModal") {
+    try {
+      const res = await fetch("/get-api-settings/");
+      const data = await res.json();
+      if (data.status === "ok") {
+        document.getElementById("apiKeyInput").value     = data.apiKey || "";
+        document.getElementById("modelSelect").value    = data.model || "claude-sonnet-4-20250514";
+        document.getElementById("maxTokensInput").value = data.maxTokens || 16000;
+        document.getElementById("timeoutInput").value   = data.timeout || 180;
+      }
+    } catch (err) { console.error("Failed to load API settings:", err); }
+  }
+  document.getElementById(id).classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+
+function highlightHistTab(type) {
+  const cfg = PLATFORM_CONFIG[curPlat];
+  cfg.histTabs.forEach(t => {
+    const el = document.getElementById(t.id);
+    if (el) { el.style.borderColor = "var(--border)"; el.style.color = "var(--muted)"; }
+  });
+  const active = cfg.histTabs.find(t => t.type === type || (type === 'all' && t.type === 'all'));
+  if (active) {
+    const el = document.getElementById(active.id);
+    if (el) { el.style.borderColor = "var(--accent)"; el.style.color = "var(--accent-muted)"; }
+  }
+}
+function setMode(m) {
+  inputMode = m;
+  document.getElementById('modeFile').className  = 'seg-btn' + (m==='file'  ? ' on' : '');
+  document.getElementById('modePaste').className = 'seg-btn' + (m==='paste' ? ' on' : '');
+  document.getElementById('dropZone').style.display  = m==='file'  ? '' : 'none';
+  document.getElementById('pasteArea').style.display = m==='paste' ? '' : 'none';
+
+  const micBtn = document.getElementById('micBtn');
+  micBtn.style.display = m === 'paste' ? 'inline-flex' : 'none';
+  if (m !== 'paste' && isListening) stopMic();
+}
+
+function onDrag(e, over) { e.preventDefault(); document.getElementById('dropZone').classList.toggle('drag', over); }
+function onDrop(e) { e.preventDefault(); onDrag(e, false); const f = e.dataTransfer.files[0]; if (f) readFile(f); }
+function onFileSelect(e) { const f = e.target.files[0]; if (f) readFile(f); }
+function readFile(f) {
+  const r = new FileReader();
+  r.onload = ev => {
+    uploadedContent = ev.target.result;
+    document.getElementById('dropZone').classList.add('has-file');
+    document.getElementById('dropName').textContent = '📄 ' + f.name;
+  };
+  r.readAsText(f);
+}
+function loadExample() { setMode('paste'); document.getElementById('pasteArea').value = EXAMPLE; }
+
+function clearAll() {
+  uploadedContent = ''; generatedFiles = {}; activeFile = null;
+  document.getElementById('pasteArea').value = '';
+  document.getElementById('dropName').textContent = '';
+  document.getElementById('dropZone').classList.remove('has-file');
+  document.getElementById('fileInput').value = '';
+  document.getElementById('xmlArea').value   = '';
+  document.getElementById('xmlTabs').innerHTML  = '';
+  document.getElementById('fileList').innerHTML = '<div style="font-size:13px;color:var(--muted);padding:4px 0">No files generated yet.</div>';
+  ['mapCount','wfCount','totalCount'].forEach(id => document.getElementById(id).textContent = '0');
+  document.getElementById('dlAllBtn').disabled = true;
+  document.getElementById('dlOneBtn').disabled = true;
+  document.getElementById('debugBox').style.display = 'none';
+  setProgress(0); setStatus('idle', 'Ready — upload a file or paste instructions.');
+}
+
+function setStatus(type, msg, spinner=false) {
+  const b = document.getElementById('statusBar');
+  b.className = 'status s-' + type;
+  b.innerHTML = (spinner ? '<span class="spinner"></span>' : '') + '<span>' + msg + '</span>';
+}
+function setProgress(p) { document.getElementById('progressBar').style.width = p + '%'; }
+
+async function generate() {
+  const instructions = inputMode === 'paste'
+    ? document.getElementById('pasteArea').value.trim()
+    : uploadedContent.trim();
+
+  if (!instructions) {
+    setStatus('warn', '⚠ No instructions found. Upload a file or paste text first.');
+    return;
+  }
+
+  const btn = document.getElementById('genBtn');
+  btn.disabled = true; btn.textContent = '⏳ Generating…';
+  setStatus('load', 'Sending step file to Claude…', true);
+  setProgress(20); generatedFiles = {};
+
+  try {
+    setProgress(35);
+    const formData = new FormData();
+    formData.append('steps_text', instructions);
+    setProgress(50);
+
+    const resp = await fetch("{% url 'generate_informatica' %}", {
+      method: 'POST',
+      headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+      body: formData,
+    });
+
+    setProgress(75);
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({ error: 'HTTP ' + resp.status }));
+      throw new Error(err.error || 'HTTP ' + resp.status);
+    }
+
+    setProgress(85);
+    const zipBlob = await resp.blob();
+    const zip     = await JSZip.loadAsync(zipBlob);
+    const mappings = [], workflows = [];
+
+    for (const [path, file] of Object.entries(zip.files)) {
+      if (file.dir) continue;
+      const xml  = await file.async('string');
+      // path looks like "mapping/m_load_customers.xml" or "workflow/wf_daily_etl.xml"
+      const parts = path.split('/');
+      const folder = parts.length > 1 ? parts[0] : '';
+      const filename = parts[parts.length - 1];
+      const name = filename.replace(/\.[^/.]+$/, '');
+      const type = folder === 'workflow' ? 'workflow' : 'mapping';
+      const entry = { name, type, xml };
+      if (type === 'mapping') mappings.push(entry);
+      else                    workflows.push(entry);
+    }
+
+    const all = [...mappings, ...workflows];
+    if (!all.length) throw new Error('No files found in ZIP response.');
+
+    all.forEach(f => { generatedFiles[f.name] = f; });
+    renderFileList(); renderTabs(); updateMetrics(mappings.length, workflows.length);
+    selectFile(all[0].name);
+    setProgress(100);
+    setStatus('ok', `✓ ${mappings.length} mapping(s) + ${workflows.length} workflow(s) = ${all.length} file(s) generated.`);
+    document.getElementById('dlAllBtn').disabled = false;
+
+    const autoDownload = localStorage.getItem("pref_auto_download") !== "false";
+    if (autoDownload) {
+      downloadAll();
+      toast('informatica_files.zip downloaded!', 'ok');
+    } else {
+      toast('Auto-download is disabled', 'info');
+    }
+
+    document.getElementById('dlOneBtn').disabled = false;
+    setTimeout(() => setProgress(0), 900);
+
+  } catch (e) {
+    setStatus('err', '✗ ' + e.message);
+    setProgress(0); console.error(e);
+  }
+
+  btn.disabled = false; btn.textContent = '⚡ Generate Files';
+}
+
+function updateMetrics(mapping, workflow) {
+  document.getElementById('mapCount').textContent   = mapping;
+  document.getElementById('wfCount').textContent    = workflow;
+  document.getElementById('totalCount').textContent = mapping + workflow;
+}
+
+function renderFileList() {
+  const el = document.getElementById('fileList'); el.innerHTML = '';
+  Object.values(generatedFiles).forEach(f => {
+    const row = document.createElement('div');
+    row.className = 'file-row'; row.id = 'row-' + f.name;
+    const lines = f.xml.split('\n').length;
+    const label = f.type === 'mapping' ? 'MAP' : 'WF';
+    row.innerHTML =
+      `<span class="badge ${f.type}">${label}</span>` +
+      `<span class="file-row-name">${f.name}.xml</span>` +
+      `<span class="file-row-lines">${lines} lines</span>`;
+    row.onclick = () => selectFile(f.name);
+    el.appendChild(row);
+  });
+}
+
+function renderTabs() {
+  const el = document.getElementById('xmlTabs'); el.innerHTML = '';
+  Object.values(generatedFiles).forEach(f => {
+    const t = document.createElement('button');
+    t.className = 'tab ' + f.type; t.id = 'tab-' + f.name;
+    t.textContent = f.name + '.xml';
+    t.onclick = () => selectFile(f.name);
+    el.appendChild(t);
+  });
+}
+
+function selectFile(name) {
+  activeFile = name;
+  const f = generatedFiles[name];
+  document.getElementById('xmlArea').value = f ? f.xml : '';
+  document.querySelectorAll('.tab').forEach(t => {
+    const on = t.id === 'tab-' + name;
+    t.className = 'tab ' + (f ? f.type : '') + (on ? ' active' : '');
+  });
+  document.querySelectorAll('.file-row').forEach(r =>
+    r.classList.toggle('active', r.id === 'row-' + name)
+  );
+}
+
+function downloadCurrent() {
+  if (!activeFile) return;
+  const f = generatedFiles[activeFile];
+  dl(f.xml, f.name + '.xml', 'application/xml');
+}
+
+async function downloadAll() {
+  const files = Object.values(generatedFiles); if (!files.length) return;
+  const zip = new JSZip();
+  files.forEach(f => zip.file(f.type + '/' + f.name + '.xml', f.xml));
+  const blob = await zip.generateAsync({ type: 'blob' });
+  dl(blob, 'informatica_files.zip', 'application/zip');
+}
+
+function dl(content, filename, mime) {
+  const blob = content instanceof Blob ? content : new Blob([content], { type: mime });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+
+function copyXml() {
+  const v = document.getElementById('xmlArea').value; if (!v) return;
+  navigator.clipboard.writeText(v).then(() => {
+    setStatus('ok', '✓ XML copied to clipboard.');
+    setTimeout(() => setStatus('idle', 'Ready.'), 2000);
+  });
+}
+
+/* ── MICROPHONE (Web Speech API) ─────────────────────────────────── */
+let recognition = null;
+let isListening = false;
+let micRestartTimer = null;
+
+function initRecognition() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    alert('Speech recognition is not supported.\nPlease use Google Chrome or Microsoft Edge.');
+    return null;
+  }
+
+  const r = new SpeechRecognition();
+  r.lang = 'en-US';
+  r.continuous = true;
+  r.interimResults = true;
+
+  r.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const transcript = e.results[i][0].transcript;
+      if (e.results[i].isFinal) {
+        const area = document.getElementById('pasteArea');
+        area.value += (area.value ? ' ' : '') + transcript.trim();
+        document.getElementById('micInterim').textContent = '';
+      } else {
+        interim += transcript;
+      }
+    }
+    document.getElementById('micInterim').textContent = interim;
+  };
+
+  r.onerror = (e) => {
+    if (e.error === 'no-speech') return;
+    const msgs = {
+      'not-allowed':  'Microphone access denied. Please allow mic in your browser.',
+      'audio-capture':'No microphone found.',
+      'network':      'Network error during recognition.',
+    };
+    toast(msgs[e.error] || 'Mic error: ' + e.error, 'err');
+    stopMic();
+  };
+
+  r.onend = () => {
+    if (!isListening) return;
+    clearTimeout(micRestartTimer);
+    micRestartTimer = setTimeout(() => {
+      if (isListening && recognition) {
+        try { recognition.start(); } catch(err) { /* ignore */ }
+      }
+    }, 200);
+  };
+
+  return r;
+}
+
+function toggleMic() {
+  isListening ? stopMic() : startMic();
+}
+
+function startMic() {
+  recognition = initRecognition();
+  if (!recognition) return;
+
+  isListening = true;
+  recognition.start();
+
+  const btn = document.getElementById('micBtn');
+  btn.innerHTML = '⏹ Stop Mic';
+  btn.classList.add('active');
+
+  document.getElementById('micStatus').style.display = 'flex';
+  document.getElementById('micStatusText').textContent = 'Listening… speak now';
+
+  toast('🎙 Microphone started', 'ok');
+}
+
+function stopMic() {
+  isListening = false;
+  clearTimeout(micRestartTimer);
+  micRestartTimer = null;
+
+  if (recognition) {
+    recognition.stop();
+    recognition = null;
+  }
+
+  const btn = document.getElementById('micBtn');
+  btn.innerHTML = '🎙 Start Mic';
+  btn.classList.remove('active');
+
+  document.getElementById('micStatus').style.display = 'none';
+  document.getElementById('micInterim').textContent = '';
+
+  toast('🎙 Microphone stopped', 'ok');
+}
+</script>
+</body>
+</html>

@@ -204,11 +204,17 @@ Example:
 
     <div class="footer">Powered by <strong>Gain Insights</strong> · Qlik ETL Generator</div>
     <div class="toast" id="toast"></div>
+
+
   </main>
+
+  
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
+
+
 const EXAMPLE = `--- SCRIPT: load_active_customers ---
 1. LIB CONNECT TO 'Prod_PostgreSQL'
 2. LOAD customer_id, Trim(customer_name) AS customer_name, Upper(email) AS email, status, Date(created_date,'YYYY-MM-DD') AS created_date
@@ -403,6 +409,7 @@ function copyXml(){
     setTimeout(()=>setStatus('idle','Ready.'),2000);
   });
 }
+
 </script>
 </body>
 </html>
