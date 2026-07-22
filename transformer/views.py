@@ -33,6 +33,8 @@ import vosk
 import queue
 from django.db import connection
 import anthropic
+from dotenv import load_dotenv
+from pathlib import Path
 
 def home(request):
     """
@@ -681,11 +683,10 @@ def generate_pentaho_files(request):
 @login_required(login_url='/')
 def dashboard(request):
     settings_obj = UserApiSettings.objects.last()
-
-    model = settings_obj.model
-    max_tokens = settings_obj.max_tokens
-    timeout = settings_obj.timeout
-    api_key = settings_obj.api_key
+    model = settings_obj.model if settings_obj != None else ""
+    max_tokens = settings_obj.max_tokens if settings_obj != None else ""
+    timeout = settings_obj.timeout if settings_obj != None else ""
+    api_key = settings_obj.api_key if settings_obj != None else ""
 
     return render(request, "dashboard.html", {
        "active_page": "dashboard", "api_key": api_key or "", "model": model, "max_tokens": max_tokens, "timeout": timeout
@@ -1506,12 +1507,15 @@ def test_api_key(request):
         return JsonResponse({"status": "error", "msg": str(e)}, status=500)
     
 def config_api(request):
-    ANTHROPIC_API_KEY = config("ANTHROPIC_API_KEY")
-    ANTHROPIC_MODEL   = config("ANTHROPIC_MODEL")
-    ANTHROPIC_maxTokens   = config("ANTHROPIC_maxTokens")
-    ANTHROPIC_timeout   = config("ANTHROPIC_timeout")
+    BASE_DIR = Path(__file__).resolve().parent.parent
+    load_dotenv(BASE_DIR / ".env")
+    ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
+    ANTHROPIC_MODEL   = os.getenv("ANTHROPIC_MODEL")
+    ANTHROPIC_maxTokens  = os.getenv("ANTHROPIC_maxTokens")
+    ANTHROPIC_timeout   = os.getenv("ANTHROPIC_timeout")
 
     return JsonResponse({
+
         "api_key": ANTHROPIC_API_KEY or "", "model": ANTHROPIC_MODEL, "max_tokens": ANTHROPIC_maxTokens, "timeout": ANTHROPIC_timeout
     })
 

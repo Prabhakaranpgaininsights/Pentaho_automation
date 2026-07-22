@@ -1,3 +1,5 @@
+
+
 """
 views_talend_project.py  ─ CORRECTED VERSION
 =============================================
@@ -67,7 +69,7 @@ from django.db.models import Avg, Count, Q, Sum
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-
+from django.views.decorators.http  import require_http_methods,require_GET,require_POST
 # ─────────────────────────────────────────────────────────────────────────────
 # AUTH VIEWS (unchanged)
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1216,6 +1218,16 @@ def talend_generator_page(request):
         "model":       model_name,
     })
 
+@login_required(login_url='/')
+def qvs_generator_page(request):
+    settings_obj = UserApiSettings.objects.last()
+    model_name   = (settings_obj.model if settings_obj else "—").replace("claude-", "")
+    return render(request, "qvs_generator.html", {
+        "active_page": "qvs_generator",
+        "model":       model_name,
+    })
+ 
+
 
 @login_required(login_url='/')
 @csrf_exempt
@@ -1325,10 +1337,10 @@ def dashboard_talend_stats(request):
     now = timezone.now()
 
     settings_obj  = UserApiSettings.objects.last()
-    model         = settings_obj.model
-    max_tokens    = settings_obj.max_tokens
-    timeout       = settings_obj.timeout
-    api_key       = settings_obj.api_key
+    # model         = settings_obj.model
+    # max_tokens    = settings_obj.max_tokens
+    # timeout       = settings_obj.timeout
+    # api_key       = settings_obj.api_key
 
     week_ago  = now - timedelta(days=7)
     month_ago = now - timedelta(days=30)
@@ -1382,10 +1394,10 @@ def dashboard_talend_stats(request):
         })
 
     return JsonResponse({
-        "model":          model,
-        "max_tokens":     max_tokens,
-        "timeout":        timeout,
-        "api_key":        api_key,
+        # "model":          model,
+        # "max_tokens":     max_tokens,
+        # "timeout":        timeout,
+        # "api_key":        api_key,
         "total_calls":    total_calls,
         "calls_delta":    calls_delta,
         "total_files":    total_files,
@@ -1400,3 +1412,46 @@ def dashboard_talend_stats(request):
         "activity":       activity,
         "history":        history,
     })
+
+
+@login_required(login_url='/')
+@require_POST
+def talend_save_api_settings(request):
+    try:
+        data = json.loads(request.body)
+        api_key    = data.get("apiKey", "").strip()
+        model      = data.get("model")
+        max_tokens = int(data.get("maxTokens", 16000))
+        timeout    = int(data.get("timeout", 180))
+ 
+        obj, _ = UserApiSettings.objects.update_or_create(
+            user=request.user,
+            defaults={
+                "api_key": api_key,
+                "model": model,
+                "max_tokens": max_tokens,
+                "timeout": timeout,
+            }
+        )
+ 
+        return JsonResponse({"status": "ok"})
+    except Exception as e:
+        return JsonResponse({"status": "error", "msg": str(e)}, status=400)
+   
+ 
+@login_required(login_url='/')
+@require_GET
+def talend_get_api_settings(request):
+    try:
+        obj = UserApiSettings.objects.filter(user=request.user).first()
+        if not obj:
+            return JsonResponse({"status": "no_api", "apiKey": "", "model": "", "maxTokens": 16000, "timeout": 180})
+        return JsonResponse({
+            "status": "ok",
+            "apiKey": obj.api_key,
+            "model": obj.model,
+            "maxTokens": obj.max_tokens,
+            "timeout": obj.timeout
+        })
+    except Exception as e:
+        return JsonResponse({"status": "error", "msg": str(e)}, status=400)

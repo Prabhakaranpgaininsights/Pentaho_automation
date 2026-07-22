@@ -8,6 +8,7 @@ from django.utils import timezone
 from datetime import timedelta
 from django.db.models import Sum
 from django.core.files.base import ContentFile
+import os
 
 import requests
 import urllib3
@@ -23,8 +24,11 @@ from typing import TypedDict
 from .models import GenerationLog, GeneratedFile, UserApiSettings, UserPreference
 from .utils import SYSTEM_PROMPT_INFORMATICA, REFERENCE_MAPPING, REFERENCE_WORKFLOW
 
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+from dotenv import load_dotenv
+from pathlib import Path
 
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+ 
 # Informatica-specific file_type values used on GenerationLog / GeneratedFile.
 # These describe the actual PowerCenter artifact types this app generates.
 FT_MAPPING  = "mapping"
@@ -41,6 +45,23 @@ def informatica_generator(request):
         "active_page": "informatica_generator", "model": model_name,
     })
 
+@login_required(login_url='/')
+def informatica_map_generator(request):
+    """GET /informatica/ — render the Informatica generator UI (upload + generate)."""
+    settings_obj = UserApiSettings.objects.filter(user=request.user).first() or UserApiSettings.objects.last()
+    model_name = ((settings_obj.model if settings_obj else settings.ANTHROPIC_MODEL) or "—").replace("claude-", "")
+    return render(request, "informatica_map_generator.html", {
+        "active_page": "informatica_map_generator", "model": model_name,
+    })
+
+@login_required(login_url='/')
+def informatica_work_generator(request):
+    """GET /informatica/ — render the Informatica generator UI (upload + generate)."""
+    settings_obj = UserApiSettings.objects.filter(user=request.user).first() or UserApiSettings.objects.last()
+    model_name = ((settings_obj.model if settings_obj else settings.ANTHROPIC_MODEL) or "—").replace("claude-", "")
+    return render(request, "informatica_work_generator.html", {
+        "active_page": "informatica_work_generator", "model": model_name,
+    })
 
 # ── Internal: parse ##MAPPING##/##WORKFLOW## delimited output ───────────────
 def _parse_informatica_output(text: str):
@@ -480,3 +501,63 @@ def informatica_history_detail(request, pk):
         "dur": r.duration_s, "ok": r.status == "ok",
         "time_ms": int(r.created_at.timestamp() * 1000), "error": r.error_message,
     })
+
+
+ 
+@login_required(login_url='/')
+@require_POST
+def informatica_save_api_settings(request):
+    try:
+        data = json.loads(request.body)
+        api_key    = data.get("apiKey", "").strip()
+        model      = data.get("model")
+        max_tokens = int(data.get("maxTokens", 16000))
+        timeout    = int(data.get("timeout", 180))
+ 
+        obj, _ = UserApiSettings.objects.update_or_create(
+            user=request.user,
+            defaults={
+                "api_key": api_key,
+                "model": model,
+                "max_tokens": max_tokens,
+                "timeout": timeout,
+            }
+        )
+ 
+        return JsonResponse({"status": "ok"})
+    except Exception as e:
+        return JsonResponse({"status": "error", "msg": str(e)}, status=400)
+   
+ 
+ 
+@login_required(login_url='/')
+@require_GET
+def informatica_get_api_settings(request):
+    try:
+        obj = UserApiSettings.objects.filter(user=request.user).first()
+        if not obj:
+            return JsonResponse({"status": "no_api", "apiKey": "", "model": "", "maxTokens": 16000, "timeout": 180})
+        return JsonResponse({
+            "status": "ok",
+            "apiKey": obj.api_key,
+            "model": obj.model,
+            "maxTokens": obj.max_tokens,
+            "timeout": obj.timeout
+        })
+    except Exception as e:
+        return JsonResponse({"status": "error", "msg": str(e)}, status=400)
+ 
+def config_api(request):
+    BASE_DIR = Path(__file__).resolve().parent.parent
+    loaded=load_dotenv(BASE_DIR / ".env",)
+    print(loaded)
+    ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
+    ANTHROPIC_MODEL   = os.getenv("ANTHROPIC_MODEL")
+    ANTHROPIC_maxTokens  = os.getenv("ANTHROPIC_maxTokens")
+    ANTHROPIC_timeout   = os.getenv("ANTHROPIC_timeout")
+
+    return JsonResponse({
+
+        "api_key": ANTHROPIC_API_KEY or "", "model": ANTHROPIC_MODEL, "max_tokens": ANTHROPIC_maxTokens, "timeout": ANTHROPIC_timeout
+    })
+ 

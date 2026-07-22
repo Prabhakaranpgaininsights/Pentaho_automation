@@ -143,11 +143,12 @@ textarea::placeholder { color:var(--muted); }
 .plat-chip-dot { width:7px; height:7px; border-radius:50%; background:#a78bfa; box-shadow:0 0 5px rgba(167,139,250,.6); }
 </style>
 </head>
-<body>
+<body onload="loadStats()">
 <div class="shell">
 
   <!-- ── Sidebar (Informatica-themed) ──────────────────────────────────── -->
   {% include 'components/sidebar_informatica.html' %}
+  {% include 'components/history_model.html' %}
 
   <!-- ── Main ───────────────────────────────────────────────────────────── -->
   <main class="main">
@@ -608,6 +609,7 @@ function stopMic() {
 
   toast('🎙 Microphone stopped', 'ok');
 }
+
 </script>
 </body>
 </html>

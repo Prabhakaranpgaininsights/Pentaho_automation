@@ -155,7 +155,7 @@
 
   <div class="sb-section">
     <div class="sb-label">Main</div>
-    <a class="sb-link {% if active_page == 'talend_dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
+    <a class="sb-link {% if active_page == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
       <span class="sb-ico">📊</span> Dashboard
     </a>
   </div>
@@ -172,7 +172,7 @@
 
   <div class="sb-section" style="margin-top:.75rem">
     <div class="sb-label">🟢 Qlik</div>
-    <a class="sb-link {% if active_page == 'qlik_generator' %}active{% endif %}" href="">
+    <a class="sb-link {% if active_page == 'qvs_generator' %}active{% endif %}" href="{% url 'qvs_generator' %}">
       <span class="sb-ico">🟢</span> QVS Generator <span class="docs-nav-new">AI</span>
     </a>
     <!-- <a class="sb-link {% if active_page == 'upload_qlik' %}active{% endif %}" href="">
@@ -182,10 +182,12 @@
 
   <div class="sb-section" style="margin-top:.75rem">
     <div class="sb-label">Files</div>
-    <a href="javascript:void(0);" onclick="openDownloadsModal()" class="sb-link">
-      <span class="sb-ico">📁</span> Downloads
-    </a>
+      <button class="sb-link" onclick="openDownloads()">
+        <span class="sb-ico">📦</span> Downloads
+        <span class="sb-badge" id="talend_sbDlCount">—</span>
+      </button>
   </div>
+ 
 
   <div class="sb-section" style="margin-top:.75rem">
     <div class="sb-label">Config</div>

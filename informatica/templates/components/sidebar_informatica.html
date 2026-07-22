@@ -161,10 +161,10 @@
       <a class="sbi-link {% if active_page == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">
         <span class="sbi-ico">📊</span> Dashboard
       </a>
-      <a class="sbi-link {% if active_page == 'informatica_generator' %}active{% endif %}" href="{% url 'informatica_generator' %}">
+      <!-- <a class="sbi-link {% if active_page == 'informatica_generator' %}active{% endif %}" href="{% url 'informatica_generator' %}">
         <span class="sbi-ico">⚙️</span> File Generator
         <span class="sbi-nav-new">New</span>
-      </a>
+      </a> -->
     </div>
 
     <div class="sbi-section" style="margin-top:.75rem">
@@ -172,10 +172,10 @@
       <!-- All three route to the same generator page — the page's Generate
            button POSTs to generate_informatica; there is no GET view for
            that endpoint, so nav links must never point at it directly. -->
-      <a class="sbi-link {% if active_page == 'informatica_generator' %}active{% endif %}" href="{% url 'informatica_generator' %}">
+      <a class="sbi-link {% if active_page == 'informatica_map_generator' %}active{% endif %}" href="{% url 'informatica_map_generator' %}" onclick="loadStats()">
         <span class="sbi-ico">🗺️</span> New Mapping
       </a>
-      <a class="sbi-link {% if active_page == 'informatica_generator' %}active{% endif %}" href="{% url 'informatica_generator' %}">
+      <a class="sbi-link {% if active_page == 'informatica_work_generator' %}active{% endif %}" href="{% url 'informatica_work_generator' %}" onclick="loadStats()">
         <span class="sbi-ico">🧩</span> New Workflow
       </a>
       <a class="sbi-link {% if active_page == 'informatica_generator' %}active{% endif %}" href="{% url 'informatica_generator' %}">
@@ -185,17 +185,17 @@
 
     <div class="sbi-section" style="margin-top:.75rem">
       <div class="sbi-label">History</div>
-      <button class="sbi-link" onclick="openHistory('ktr')">
+      <button class="sbi-link" onclick="openHistory('mapping')">
         <span class="sbi-ico">🗺️</span> Mappings
-        <span class="sbi-badge" id="sbKtrCount">—</span>
+        <span class="sbi-badge" id="sbmapping_count">—</span>
       </button>
-      <button class="sbi-link" onclick="openHistory('kjb')">
+      <button class="sbi-link" onclick="openHistory('workflow')">
         <span class="sbi-ico">🧩</span> Workflows
-        <span class="sbi-badge" id="sbKjbCount">—</span>
+        <span class="sbi-badge" id="sbworkflow_count">—</span>
       </button>
       <button class="sbi-link" onclick="openDownloads()">
         <span class="sbi-ico">📦</span> Downloads
-        <span class="sbi-badge" id="sbDlCount">—</span>
+        <span class="sbi-badge" id="informatica_sbDlCount">—</span>
       </button>
     </div>
 
@@ -242,6 +242,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
+
 function confirmLogout(e) {
   e.preventDefault();
 
@@ -266,4 +267,109 @@ function confirmLogout(e) {
     }
   });
 }
+/* ════const --s ════ */
+const data ={
+    statsUrl:      "{% url 'dashboard_informatica_stats' %}",
+    clearUrl:      "{% url 'dashboard_clear_history' %}",
+    historyUrl:    "{% url 'informatica_history_list' %}",
+    detailUrl:     "/dashboard/history/",
+    title:         "Informatica Dashboard",
+    subtitle:      "Informatica PowerCenter · AI File Generator",
+    platform:      "Informatica PowerCenter",
+    accentCss:     "plat-informatica",
+    file1Label:    "Mapping Files",
+    file2Label:    "Workflow Files",
+    file1Key:      "ktr_count",
+    file2Key:      "kjb_count",
+    stepsLabel:    "Transformations",
+    histTabs:      [
+      {id:"tabAll",      type:"all",  label:"All"},
+      {id:"tabMapping",  type:"mapping",  label:"Mapping"},
+      {id:"tabWorkflow", type:"workflow",  label:"Workflow"},
+    ],
+    badgeColor:    "rgba(124,58,237,.18)",
+    badgeText:     "#c4b5fd",
+    badgeLabel:    "Informatica",
+    actTypeMap:    {mapping:"mapping", workflow:"workflow", sql:"sql", err:"err"},
+    histBadgeMap:  {mapping:"tdb-mapping", workflow:"tdb-workflow", sql:"tdb-sql", zip:"tdb-zip", item:"tdb-item"},
+  };
+
+
+/* ════ LOAD STATS ════ */
+async function loadStats() {
+  setRefreshing(true);
+  const cfg = data;
+  try {
+    const res = await fetch(cfg.statsUrl, { headers: { "X-CSRFToken": CSRF_TOKEN } });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const d = await res.json();
+    statsCache = d;
+    render(d);
+    toast("Dashboard refreshed", "ok");
+  } catch (e) {
+    toast("Failed to load stats: " + e.message, "err");
+  } finally { setRefreshing(false); }
+} 
+
+
+
+/* ════ TOAST ════ */
+function toast(msg, type = "ok") {
+  if (localStorage.getItem('pref_toast') === 'false') return;
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg; el.className = "toast show " + type;
+  if (el._t) clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("show"), 2800);
+}
+
+function setRefreshing(on) { document.getElementById("refreshBtn").classList.toggle("spinning", on); }
+
+function render(d){
+  const cfg = data;
+
+  const shortModel = (d.model || "").replace("claude-", "");
+  if (document.getElementById("sbmapping_count"))     document.getElementById("sbmapping_count").textContent = d.mapping_count || 0;
+  if (document.getElementById("sbworkflow_count"))     document.getElementById("sbworkflow_count").textContent = d.workflow_count || 0;
+  if (document.getElementById("sbModel"))        document.getElementById("sbModel").textContent    = shortModel || "—";
+  if (document.getElementById("sbKtrCount"))     document.getElementById("sbKtrCount").textContent = d.ktr_count || 0;
+  if (document.getElementById("sbKjbCount"))     document.getElementById("sbKjbCount").textContent = d.kjb_count || 0;
+  if (document.getElementById("sbStatus"))       document.getElementById("sbStatus").innerHTML     = '<span style="color:var(--success)">● Connected</span>';
+  document.getElementById("modelName").textContent      = shortModel || "—";
+  document.getElementById("statTotalCalls").textContent = (d.total_calls  || 0).toLocaleString();
+  document.getElementById("statCallsDelta").textContent = "↑ " + (d.calls_delta || 0);
+  document.getElementById("statTotalFiles").textContent = (d.total_files  || 0).toLocaleString();
+  document.getElementById("statFilesDelta").textContent = "↑ " + (d.files_delta || 0);
+  const totalTok = (d.total_in_tok || 0) + (d.total_out_tok || 0);
+  document.getElementById("statTokens").textContent     = fmtNum(totalTok);
+  document.getElementById("statTokensSub").textContent  = fmtNum(d.total_in_tok) + " in · " + fmtNum(d.total_out_tok) + " out";
+  document.getElementById("statSuccessRate").textContent = (d.success_rate || 0) + "%";
+  document.getElementById("statFailCount").textContent   = (d.fail_count   || 0) + " failed";
+  const tc = d.total_calls || 0;
+  document.getElementById("uCalls").textContent    = tc + " calls";
+  document.getElementById("uInTokens").textContent = fmtNum(d.total_in_tok);
+  document.getElementById("uOutTokens").textContent= fmtNum(d.total_out_tok);
+  document.getElementById("uFile1").textContent    = d[cfg.file1Key] || 0;
+  document.getElementById("uFile2").textContent    = d[cfg.file2Key] || 0;
+  document.getElementById("dispMaxTokens").textContent = d.max_tokens || "—";
+  document.getElementById("dispTimeout").textContent   = (d.timeout || "—") + (d.timeout ? " s" : "");
+  REAL_KEY = d.api_key;
+  /* About modal */
+  document.getElementById("aboutTotalCalls").textContent = (d.total_calls || 0).toLocaleString();
+  document.getElementById("aboutTotalFiles").textContent = (d.total_files || 0).toLocaleString();
+  document.getElementById("aboutRate").textContent       = (d.success_rate || 0) + "%";
+  const maxFiles = Math.max((d[cfg.file1Key] || 0) + (d[cfg.file2Key] || 0), 1);
+  setTimeout(() => {
+    document.getElementById("uCallsBar").style.width  = Math.min(100, tc / Math.max(tc,1) * 100) + "%";
+    document.getElementById("uInBar").style.width     = Math.min(100, (d.total_in_tok  || 0) / 1000000 * 100) + "%";
+    document.getElementById("uOutBar").style.width    = Math.min(100, (d.total_out_tok || 0) / 500000  * 100) + "%";
+    document.getElementById("uFile1Bar").style.width  = Math.min(100, (d[cfg.file1Key] || 0) / maxFiles * 100) + "%";
+    document.getElementById("uFile2Bar").style.width  = Math.min(100, (d[cfg.file2Key] || 0) / maxFiles * 100) + "%";
+  }, 80);
+  renderMiniChart(d.daily    || []);
+  renderActivity(d.activity  || []);
+  renderHistory(d.history    || []);
+}
+
+
 </script>

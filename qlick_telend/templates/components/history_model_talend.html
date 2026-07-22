@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <style>
+        /* ════════════════════════════════════════════════
+   MODALS — shared base
+════════════════════════════════════════════════ */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .65);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            width: 100%;
+            max-width: 480px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, .5);
+            animation: modalIn .2s ease;
+        }
+
+        @keyframes modalIn {
+            from {
+                opacity: 0;
+                transform: scale(.96) translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        .modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.1rem 1.3rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .modal-head h3 {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-size: 18px;
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 6px;
+            transition: all .15s;
+        }
+
+        .modal-close:hover {
+            background: var(--surface2);
+            color: var(--text);
+        }
+
+        .modal-body {
+            padding: 1.3rem;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        .modal-footer {
+            padding: .9rem 1.3rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+
+
+        /* ── History search / chips ── */
+        .hist-search-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .hist-search {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            padding: 5px 10px;
+            font-size: 12px;
+            color: var(--text);
+            font-family: var(--sans);
+            outline: none;
+            width: 170px;
+            transition: border-color .15s;
+        }
+
+        .hist-search:focus {
+            border-color: var(--accent);
+        }
+
+        .hist-search::placeholder {
+            color: var(--muted);
+        }
+
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .chip-accent {
+            background: rgba(var(--accent-rgb), .12);
+            border: 1px solid rgba(var(--accent-rgb), .3);
+            color: var(--accent-muted);
+        }
+
+        .chip-green {
+            background: rgba(34, 197, 94, .1);
+            border: 1px solid rgba(34, 197, 94, .25);
+            color: #86efac;
+        }
+
+        .chip-red {
+            background: rgba(239, 68, 68, .1);
+            border: 1px solid rgba(239, 68, 68, .25);
+            color: #fca5a5;
+        }
+
+        /* ════════════════════════════════════════════════
+   PANEL
+════════════════════════════════════════════════ */
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.2rem 1.3rem;
+        }
+
+        .panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .panel-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .panel-action {
+            font-size: 12px;
+            color: var(--muted);
+            cursor: pointer;
+            background: none;
+            border: none;
+            font-family: var(--sans);
+            transition: color .15s;
+        }
+
+        .panel-action:hover {
+            color: var(--accent-muted);
+        }
+
+        /* ── API key row ── */
+        .api-key-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin-bottom: 10px;
+        }
+
+        .ak-label {
+            font-size: 11px;
+            color: var(--muted);
+            margin-bottom: 2px;
+        }
+
+        .ak-value {
+            font-family: var(--mono);
+            font-size: 13px;
+            color: var(--text);
+            flex: 1;
+        }
+
+        .ak-status {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .ak-status.ok {
+            background: var(--success);
+            box-shadow: 0 0 6px rgba(34, 197, 94, .5);
+        }
+
+        .ak-status.err {
+            background: var(--error);
+        }
+
+        .icon-btn {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            padding: 5px 9px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            font-family: var(--sans);
+            transition: all .15s;
+            flex-shrink: 0;
+        }
+
+        .icon-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent-muted);
+        }
+
+        .icon-btn:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+        }
+
+        /* ── Info rows ── */
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 9px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .ir-key {
+            color: var(--muted);
+        }
+
+        .ir-val {
+            color: var(--text);
+            font-weight: 500;
+            font-family: var(--mono);
+            font-size: 12px;
+        }
+
+        .ir-val.ok {
+            color: var(--success);
+            font-family: var(--sans);
+        }
+
+        .ir-val.warn {
+            color: var(--warn);
+            font-family: var(--sans);
+        }
+
+        /* ── Model badge ── */
+        .model-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(var(--accent-rgb), .12);
+            border: 1px solid rgba(var(--accent-rgb), .3);
+            color: var(--accent-muted);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .model-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--success);
+            box-shadow: 0 0 5px rgba(34, 197, 94, .6);
+        }
+    </style>
+</head>
+
+<body>
+    <aside>
+        <div>
+
+            <!-- ══════════════════════════════════════════════════════
+     DOWNLOADS MODAL
+══════════════════════════════════════════════════════ -->
+            <div class="modal-overlay" id="downloadsModal" onclick="overlayClose(event,'downloadsModal')"
+                style="align-items:flex-start;padding-top:4vh">
+                <div class="modal" style="max-width:860px;width:100%">
+                    <div class="modal-head">
+                        <h3>📦 Downloaded Files</h3>
+                        <div class="hist-search-wrap">
+                            <input id="dlSearchInput" class="hist-search" placeholder="Search filename…"
+                                oninput="debounceDlSearch()" />
+                            <div style="display:flex;gap:4px">
+                                <button class="icon-btn" id="dlTabAll" onclick="switchDlTab('all')"
+                                    style="font-size:11px;padding:4px 9px">All</button>
+                                <button class="icon-btn" id="dlTabKtr" onclick="switchDlTab('ktr')"
+                                    style="font-size:11px;padding:4px 9px" id="dlTabFile1">KTR</button>
+                                <button class="icon-btn" id="dlTabKjb" onclick="switchDlTab('kjb')"
+                                    style="font-size:11px;padding:4px 9px" id="dlTabFile2">KJB</button>
+                                <button class="icon-btn" id="dlTabSql" onclick="switchDlTab('sql')"
+                                    style="font-size:11px;padding:4px 9px">SQL</button>
+                            </div>
+                            <button class="modal-close" onclick="closeModal('downloadsModal')">✕</button>
+                        </div>
+                    </div>
+                    <div class="modal-body">
+                        <div
+                            style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
+                            <div id="dlSummary" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+                            <div style="display:flex;gap:6px">
+                                <button class="icon-btn" id="dlZipBtn" onclick="downloadSelected()"
+                                    style="font-size:11px;padding:4px 10px" disabled>⬇ Download Selected</button>
+                                <button class="icon-btn" onclick="selectAllDl()"
+                                    style="font-size:11px;padding:4px 10px">☑ Select
+                                    All</button>
+                            </div>
+                        </div>
+                        <div
+                            style="display:flex;align-items:center;gap:8px;padding:7px 12px;background:rgba(var(--accent-rgb),.06);border:1px solid rgba(var(--accent-rgb),.18);border-radius:8px;margin-bottom:10px;font-size:11.5px;color:var(--accent-muted);">
+                            <span style="font-size:13px">💡</span> Click any file row to preview its full content inside
+                            a viewer
+                        </div>
+                        <div id="dlGrid"
+                            style="display:flex;flex-direction:column;gap:6px;max-height:420px;overflow-y:auto;">
+                            <div style="text-align:center;color:var(--muted);padding:2rem">Loading…</div>
+                        </div>
+                        <div
+                            style="display:flex;justify-content:space-between;align-items:center;margin-top:1rem;font-size:12px;color:var(--muted)">
+                            <span id="dlPageInfo">—</span>
+                            <div style="display:flex;gap:6px">
+                                <button class="icon-btn" id="dlPrevBtn" onclick="dlChangePage(-1)" disabled>←
+                                    Prev</button>
+                                <button class="icon-btn" id="dlNextBtn" onclick="dlChangePage(+1)" disabled>Next
+                                    →</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="mfooter-btn danger" onclick="deleteAllFiles()">🗑 Delete All</button>
+                        <button class="mfooter-btn ghost" onclick="closeModal('downloadsModal')">Close</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </aside>
+    <script>
+        /* ── Platform Config ── */
+        const PLATFORM_CONFIG = {
+            pentaho: {
+                statsUrl: "{% url 'dashboard_stats' %}",
+                clearUrl: "{% url 'dashboard_clear_history' %}",
+                historyUrl: "/dashboard/history/",
+                detailUrl: "/dashboard/history/",
+                title: "Pentaho Dashboard",
+                subtitle: "Pentaho PDI · AI File Generator",
+                platform: "Pentaho PDI",
+                accentCss: "plat-pentaho",
+                file1Label: "KTR Files",
+                file2Label: "KJB Files",
+                file1Key: "ktr_count",
+                file2Key: "kjb_count",
+                stepsLabel: "Steps",
+                histTabs: [
+                    { id: "tabAll", type: "all", label: "All" },
+                    { id: "tabKtr", type: "ktr", label: "KTR" },
+                    { id: "tabKjb", type: "kjb", label: "KJB" },
+                ],
+                badgeColor: "rgba(79,70,229,.18)",
+                badgeText: "#a5b4fc",
+                badgeLabel: "Pentaho",
+                actTypeMap: { ktr: "ktr", kjb: "kjb", sql: "sql", err: "err" },
+                histBadgeMap: { ktr: "tdb-ktr", kjb: "tdb-kjb", sql: "tdb-sql", zip: "tdb-zip" },
+                saveapisettingsUrl: "/save-api-settings/",
+                getapisettingsUrl: "/get-api-settings/"
+
+            },
+            talend: {
+                statsUrl: "{% url 'dashboard_talend_stats' %}",
+                clearUrl: "{% url 'dashboard_clear_history' %}",
+                historyUrl: "/dashboard/history/",
+                detailUrl: "/dashboard/history/",
+                title: "Talend · Qlik Dashboard",
+                subtitle: "Talend Studio + Qlik Sense · AI Platform",
+                platform: "Talend · Qlik",
+                accentCss: "plat-talend",
+                file1Label: "Talend Projects",
+                file2Label: "Qlik Scripts",
+                file1Key: "ktr_count",
+                file2Key: "kjb_count",
+                stepsLabel: "Components",
+                histTabs: [
+                    { id: "tabAll", type: "all", label: "All" },
+                    { id: "tabProcess", type: "proc", label: "Talend" },
+                    { id: "tabQvs", type: "qvs", label: "Qlik" },
+                ],
+                badgeColor: "rgba(230,82,15,.15)",
+                badgeText: "#ffb380",
+                badgeLabel: "Talend",
+                actTypeMap: { ktr: "process", kjb: "qvs", sql: "connection", err: "err" },
+                histBadgeMap: { ktr: "tdb-process", kjb: "tdb-qvs", sql: "tdb-conn", zip: "tdb-zip", item: "tdb-item" },
+                saveapisettingsUrl: "{% url 'talend_save_api_settings' %}",
+                getapisettingsUrl: "{% url 'talend_get_api_settings' %}"
+
+            },
+            informatica: {
+                statsUrl: "{% url 'dashboard_informatica_stats' %}",
+                clearUrl: "{% url 'dashboard_clear_history' %}",
+                historyUrl: "{% url 'informatica_history_list' %}",
+                detailUrl: "/dashboard/history/",
+                title: "Informatica Dashboard",
+                subtitle: "Informatica PowerCenter · AI File Generator",
+                platform: "Informatica PowerCenter",
+                accentCss: "plat-informatica",
+                file1Label: "Mapping Files",
+                file2Label: "Workflow Files",
+                file1Key: "ktr_count",
+                file2Key: "kjb_count",
+                stepsLabel: "Transformations",
+                histTabs: [
+                    { id: "tabAll", type: "all", label: "All" },
+                    { id: "tabMapping", type: "mapping", label: "Mapping" },
+                    { id: "tabWorkflow", type: "workflow", label: "Workflow" },
+                ],
+                badgeColor: "rgba(124,58,237,.18)",
+                badgeText: "#c4b5fd",
+                badgeLabel: "Informatica",
+                actTypeMap: { mapping: "mapping", workflow: "workflow", sql: "sql", err: "err" },
+                histBadgeMap: { mapping: "tdb-mapping", workflow: "tdb-workflow", sql: "tdb-sql", zip: "tdb-zip", item: "tdb-item" },
+                saveapisettingsUrl: "{% url 'informatica_save_api_settings' %}",
+                getapisettingsUrl: "{% url 'informatica_get_api_settings' %}"
+            }
+        };
+
+        let curPlat = localStorage.getItem('activePlatform') || 'pentaho';
+        let REAL_KEY, keyVisible = false, statsCache = null, refreshInterval = null;
+        const CSRF_TOKEN = "{{ csrf_token }}";
+        const MASKED_KEY = "sk-ant-••••••••••••••••••••••••";
+
+
+        /* ════ DOWNLOADS ════ */
+        const DL_URL = "/downloads/";
+        const DL_ZIP_URL = "/downloads/zip/";
+        const DL_STATS = "/downloads/stats/";
+        let dlState = { type: 'all', page: 1, limit: 20, search: '', total: 0, totalPages: 1 };
+        let _dlSearchTimer = null, dlSelected = new Set();
+
+        async function openDownloads() {
+            dlState = { type: 'all', page: 1, limit: 20, search: '', total: 0, totalPages: 1 };
+            dlSelected.clear();
+            document.getElementById('dlSearchInput').value = '';
+            highlightDlTab('all');
+            openModal('downloadsModal');
+            await fetchDownloads();
+        }
+
+        function switchDlTab(type) { dlState.type = type; dlState.page = 1; highlightDlTab(type); fetchDownloads(); }
+        function highlightDlTab(type) {
+            ['dlTabAll', 'dlTabKtr', 'dlTabKjb', 'dlTabSql'].forEach(id => { const el = document.getElementById(id); if (el) { el.style.borderColor = 'var(--border)'; el.style.color = 'var(--muted)'; } });
+            const map = { all: 'dlTabAll', ktr: 'dlTabKtr', kjb: 'dlTabKjb', sql: 'dlTabSql' };
+            const a = document.getElementById(map[type]);
+            if (a) { a.style.borderColor = 'var(--accent)'; a.style.color = 'var(--accent-muted)'; }
+        }
+
+        function debounceDlSearch() {
+            clearTimeout(_dlSearchTimer);
+            _dlSearchTimer = setTimeout(() => { dlState.search = document.getElementById('dlSearchInput').value.trim(); dlState.page = 1; fetchDownloads(); }, 350);
+        }
+
+        async function fetchDownloads() {
+            const grid = document.getElementById('dlGrid');
+            grid.innerHTML = '<div style="text-align:center;color:var(--muted);padding:2rem">Loading…</div>';
+            const params = new URLSearchParams({ type: dlState.type, page: dlState.page, limit: dlState.limit, q: dlState.search });
+            try {
+                const res = await fetch(`${DL_URL}?${params}`, { headers: { 'X-CSRFToken': CSRF_TOKEN } });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json(); dlState.total = data.total; dlState.totalPages = data.total_pages;
+                renderDownloads(data);
+            } catch (e) { grid.innerHTML = `<div style="color:var(--error);text-align:center;padding:2rem">✗ ${esc(e.message)}</div>`; }
+        }
+
+        function renderDownloads(data) {
+            document.getElementById('dlSummary').innerHTML =
+                `<span class="chip chip-accent">Files: ${data.total}</span>` +
+                (dlSelected.size > 0 ? `<span class="chip chip-green">${dlSelected.size} selected</span>` : '');
+            const grid = document.getElementById('dlGrid');
+            if (!data.rows.length) {
+                grid.innerHTML = '<div style="text-align:center;color:var(--muted);padding:2rem">No files found.</div>';
+                document.getElementById('dlPageInfo').textContent = 'No files';
+                document.getElementById('dlPrevBtn').disabled = true;
+                document.getElementById('dlNextBtn').disabled = true;
+                return;
+            }
+            const typeColors = { ktr: '#818cf8', kjb: '#86efac', sql: '#7dd3fc', zip: '#fbbf24' };
+            const typeBg = { ktr: 'rgba(79,70,229,.15)', kjb: 'rgba(34,197,94,.12)', sql: 'rgba(56,189,248,.12)', zip: 'rgba(245,158,11,.12)' };
+            grid.innerHTML = data.rows.map(f => {
+                const isSelected = dlSelected.has(f.id);
+                const safeName = f.name.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                const safeUrl = f.url.replace(/'/g, "\\'");
+                return `
+    <div class="dl-file-row" id="dlrow-${f.id}"
+      onclick="viewFileContent(${f.id},'${safeName}','${esc(f.type)}','${safeUrl}')"
+      style="display:flex;align-items:center;gap:12px;padding:10px 14px;
+             background:${isSelected ? 'rgba(var(--accent-rgb),.08)' : 'var(--surface2)'};
+             border:1px solid ${isSelected ? 'var(--accent)' : 'var(--border)'};
+             border-radius:9px;cursor:pointer;">
+      <input type="checkbox" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation()" onchange="toggleDlSelect(${f.id},this.checked)" style="width:14px;height:14px;accent-color:var(--accent);flex-shrink:0;cursor:pointer"/>
+      <div style="width:36px;height:36px;border-radius:8px;flex-shrink:0;background:${typeBg[f.type] || 'rgba(var(--accent-rgb),.12)'};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:${typeColors[f.type] || 'var(--accent-muted)'};border:1px solid ${typeColors[f.type] || 'var(--accent)'}33;">${f.type.toUpperCase()}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(f.name)}.${esc(f.type)}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px;display:flex;gap:12px;align-items:center;">
+          <span>💾 ${f.size}</span><span>📂 ${f.source}</span><span>🕐 ${timeAgo(f.time_ms)}</span>
+          <span style="font-size:10px;color:var(--accent-muted);border:1px solid rgba(var(--accent-rgb),.25);background:rgba(var(--accent-rgb),.07);border-radius:4px;padding:1px 6px;">click to preview</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <a href="${esc(f.url)}" download="${esc(f.name)}.${esc(f.type)}" onclick="event.stopPropagation()" class="icon-btn" style="font-size:11px;padding:4px 10px;text-decoration:none;">⬇ Download</a>
+        <button class="icon-btn" onclick="event.stopPropagation();deleteSingleFile(${f.id})" style="font-size:11px;padding:4px 8px;background:rgba(239,68,68,.08);color:#fca5a5;border-color:rgba(239,68,68,.2);">🗑</button>
+      </div>
+    </div>`;
+            }).join('');
+            const start = (data.page - 1) * data.limit + 1, end = Math.min(data.page * data.limit, data.total);
+            document.getElementById('dlPageInfo').textContent = data.total ? `${start}–${end} of ${data.total} files` : 'No files';
+            document.getElementById('dlPrevBtn').disabled = data.page <= 1;
+            document.getElementById('dlNextBtn').disabled = data.page >= data.total_pages;
+            updateZipBtn();
+        }
+
+        function dlChangePage(delta) { const p = dlState.page + delta; if (p < 1 || p > dlState.totalPages) return; dlState.page = p; fetchDownloads(); }
+        function toggleDlSelect(id, checked) {
+            if (checked) dlSelected.add(id); else dlSelected.delete(id);
+            const row = document.getElementById('dlrow-' + id);
+            if (row) { row.style.borderColor = checked ? 'var(--accent)' : 'var(--border)'; row.style.background = checked ? 'rgba(var(--accent-rgb),.08)' : 'var(--surface2)'; }
+            updateZipBtn();
+        }
+        function selectAllDl() {
+            document.querySelectorAll('#dlGrid input[type=checkbox]').forEach(cb => {
+                cb.checked = true;
+                const row = cb.closest('[id^=dlrow-]');
+                const id = parseInt(row.id.replace('dlrow-', ''));
+                dlSelected.add(id); row.style.borderColor = 'var(--accent)'; row.style.background = 'rgba(var(--accent-rgb),.08)';
+            });
+            updateZipBtn();
+        }
+        function updateZipBtn() { document.getElementById('dlZipBtn').disabled = dlSelected.size === 0; }
+        function downloadSelected() { if (!dlSelected.size) return; window.location.href = `${DL_ZIP_URL}?ids=${Array.from(dlSelected).join(',')}`; }
+
+        async function deleteSingleFile(id) {
+            if (!confirm('Delete this file?')) return;
+            try {
+                const res = await fetch(`/downloads/${id}/delete/`, { method: 'POST', headers: { 'X-CSRFToken': CSRF_TOKEN } });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                dlSelected.delete(id); toast('File deleted', 'ok'); fetchDownloads(); loadDlStats();
+            } catch (e) { toast('Delete failed: ' + e.message, 'err'); }
+        }
+        async function deleteAllFiles() {
+            if (!confirm('Delete ALL stored files?')) return;
+            try {
+                const res = await fetch('/downloads/delete-all/', { method: 'POST', headers: { 'X-CSRFToken': CSRF_TOKEN } });
+                const data = await res.json(); dlSelected.clear(); toast(`Deleted ${data.deleted} file(s)`, 'ok'); fetchDownloads(); loadDlStats();
+            } catch (e) { toast('Delete failed: ' + e.message, 'err'); }
+        }
+        async function loadDlStats() {
+            try {
+                const res = await fetch(DL_STATS); const data = await res.json();
+                if (document.getElementById('sbDlCount')) document.getElementById('sbDlCount').textContent = data.total || '0';
+                if (document.getElementById('informatica_sbDlCount')) document.getElementById('informatica_sbDlCount').textContent = data.total || '0';
+
+            } catch (e) { }
+        }
+
+
+        /* ════ MODALS ════ */
+        async function openModal(id) {
+            if (id === "apiModal") {
+                try {
+                    const res = await fetch("/get-api-settings/");
+                    const data = await res.json();
+                    if (data.status === "ok") {
+                        document.getElementById("apiKeyInput").value = data.apiKey || "";
+                        document.getElementById("modelSelect").value = data.model || "claude-sonnet-4-20250514";
+                        document.getElementById("maxTokensInput").value = data.maxTokens || 16000;
+                        document.getElementById("timeoutInput").value = data.timeout || 180;
+                    }
+                } catch (err) { console.error("Failed to load API settings:", err); }
+            }
+            document.getElementById(id).classList.add("open");
+            document.body.style.overflow = "hidden";
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove("open");
+            if (!document.querySelector(".modal-overlay.open,.docs-modal-overlay.open")) document.body.style.overflow = "";
+        }
+        function overlayClose(e, id) { if (e.target === document.getElementById(id)) closeModal(id); }
+        function openSettings() { openModal("apiModal"); }
+
+    </script>
+</body>
+
+</html>
