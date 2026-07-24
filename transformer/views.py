@@ -34,6 +34,10 @@ import queue
 from django.db import connection
 import anthropic
 
+from dotenv import load_dotenv
+from pathlib import Path
+ 
+
 def home(request):
     """
     Root landing page — two platform selector cards.
@@ -1506,12 +1510,15 @@ def test_api_key(request):
         return JsonResponse({"status": "error", "msg": str(e)}, status=500)
     
 def config_api(request):
-    ANTHROPIC_API_KEY = config("ANTHROPIC_API_KEY")
-    ANTHROPIC_MODEL   = config("ANTHROPIC_MODEL")
-    ANTHROPIC_maxTokens   = config("ANTHROPIC_maxTokens")
-    ANTHROPIC_timeout   = config("ANTHROPIC_timeout")
-
+    BASE_DIR = Path(__file__).resolve().parent.parent
+    load_dotenv(BASE_DIR / ".env")
+    ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
+    ANTHROPIC_MODEL   = os.getenv("ANTHROPIC_MODEL")
+    ANTHROPIC_maxTokens  = os.getenv("ANTHROPIC_maxTokens")
+    ANTHROPIC_timeout   = os.getenv("ANTHROPIC_timeout")
+ 
     return JsonResponse({
+ 
         "api_key": ANTHROPIC_API_KEY or "", "model": ANTHROPIC_MODEL, "max_tokens": ANTHROPIC_maxTokens, "timeout": ANTHROPIC_timeout
     })
 

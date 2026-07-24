@@ -190,6 +190,10 @@ tr:hover .del-row-btn,.new-row .del-row-btn{display:inline-flex}
     {% include 'components/sidebar_Talend.html' %}
   </div>
 
+  <div id="sidebar3">
+    {% include 'components/sidebar_informatica.html' %}
+  </div>
+
   <main class="main">
 
     <!-- Topbar -->
@@ -915,6 +919,9 @@ document.getElementById('sidebar1').style.display =
 
 document.getElementById('sidebar2').style.display =
   activePlatform === 'talend' ? 'block' : 'none';
+
+document.getElementById('sidebar3').style.display =
+  activePlatform === 'informatica' ? 'block' : 'none';
 
 /* ════════════════════════════════════════
    INIT

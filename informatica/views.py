@@ -54,13 +54,15 @@ def generate_new_workflow(request):
         "active_page": "generate_new_workflow", "model": model_name,
     })
 
-def generate_new_mapping(request):
+@login_required(login_url='/')
+def informatica_map_generator(request):
     """GET /informatica/ — render the Informatica generator UI (upload + generate)."""
     settings_obj = UserApiSettings.objects.filter(user=request.user).first() or UserApiSettings.objects.last()
     model_name = ((settings_obj.model if settings_obj else settings.ANTHROPIC_MODEL) or "—").replace("claude-", "")
-    return render(request, "new_mapping.html", {
-        "active_page": "generate_new_mapping", "model": model_name,
+    return render(request, "informatica_map_generator.html", {
+        "active_page": "informatica_map_generator", "model": model_name,
     })
+ 
 # ── Internal: parse ##MAPPING##/##WORKFLOW## delimited output ───────────────
 def _parse_informatica_output(text: str):
     mappings, workflows = [], []
@@ -590,4 +592,24 @@ def informatica_get_api_settings(request):
     except Exception as e:
         return JsonResponse({"status": "error", "msg": str(e)}, status=400)
 
+
+
+
+@csrf_exempt
+def informatica_save_preferences(request):
+    if request.method == "POST":
+        data = json.loads(request.body)
+
+        # get first record or create one
+        prefs, created = UserPreference.objects.get_or_create(id=1)
+
+        prefs.refresh = data.get("refresh", 60)
+        prefs.toast = data.get("toast", True)
+        prefs.auto_download = data.get("auto_download", True)
+        prefs.debug = data.get("debug", False)
+        prefs.history_limit = data.get("history_limit", 50)
+        prefs.folder_name = data.get("folder_name", "")
+        prefs.save()
+
+        return JsonResponse({"status": "ok"})
 

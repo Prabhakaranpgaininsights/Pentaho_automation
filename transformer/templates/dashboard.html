@@ -502,7 +502,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:1
       <div class="panel">
         <div class="panel-head">
           <span class="panel-title">🔑 API Configuration</span>
-          <button class="panel-action" onclick="pingApi()">↻ Ping API</button>
+          <button class="panel-action" onclick="pingApi(true)">↻ Ping API</button>
         </div>
         <div class="api-key-row">
           <span class="ak-status ok" id="apiStatusDot"></span>
@@ -575,15 +575,15 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:1
           <a class="qa-btn" href="{% url 'talend_generator' %}"><span class="qa-ico">🟠</span><span><span class="qt-label">Talend Project</span><span class="qt-sub">Generate ZIP</span></span></a>
           <a class="qa-btn" href="#"><span class="qa-ico">🟢</span><span><span class="qt-label">Qlik Scripts</span><span class="qt-sub">Generate .qvs</span></span></a>
           <a class="qa-btn" href="{% url 'talend_generator' %}"><span class="qa-ico">📦</span><span><span class="qt-label">Full Project ZIP</span><span class="qt-sub">All folders</span></span></a>
-          <a class="qa-btn" href="{% url 'downloads_list' %}"><span class="qa-ico">📁</span><span><span class="qt-label">Downloads</span><span class="qt-sub">Generated files</span></span></a>
+          <a class="qa-btn" onclick=openDownloads();><span class="qa-ico">📁</span><span><span class="qt-label">Downloads</span><span class="qt-sub">Generated files</span></span></a>
         </div>
 
         <!-- Informatica Quick Actions -->
         <div class="qa-grid info-only" id="qaGridInformatica" style="display:none">
-          <a class="qa-btn" href="{% url 'generate_new_mapping' %}"><span class="qa-ico">🟣</span><span><span class="qt-label">New Mapping</span><span class="qt-sub">XML mapping</span></span></a>
+          <a class="qa-btn" href="{% url 'informatica_map_generator' %}"><span class="qa-ico">🟣</span><span><span class="qt-label">New Mapping</span><span class="qt-sub">XML mapping</span></span></a>
           <a class="qa-btn" href="{% url 'generate_new_workflow' %}"><span class="qa-ico">🧩</span><span><span class="qt-label">New Workflow</span><span class="qt-sub">Session / workflow</span></span></a>
           <a class="qa-btn" href="{% url 'informatica_generator' %}"><span class="qa-ico">📦</span><span><span class="qt-label">Generate Both</span><span class="qt-sub">Mapping + Workflow</span></span></a>
-          <a class="qa-btn" href="{% url 'downloads_list' %}"><span class="qa-ico">📁</span><span><span class="qt-label">Downloads</span><span class="qt-sub">Generated files</span></span></a>
+          <a class="qa-btn" onclick=openDownloads();><span class="qa-ico">📁</span><span><span class="qt-label">Downloads</span><span class="qt-sub">Generated files</span></span></a>
         </div>
 
         <!-- Endpoints -->
@@ -785,7 +785,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:1
         </select>
       </div>
       <div class="section-divider">Files</div>
-      <div class="form-group"><label class="form-label">Default ZIP Name</label><input class="form-input" type="text" id="prefFolderName" placeholder="e.g. pentaho_output" style="font-family:var(--sans)"/></div>
+      <div class="form-group"><label class="form-label">Default ZIP Name</label><input class="form-input" type="text" id="prefFolderName" placeholder="e.g. file_output" style="font-family:var(--sans)"/></div>
       <div class="section-divider">Notifications</div>
       <div class="form-group">
         <div class="toggle-switch"><div><div class="ts-label">Toast notifications</div><div class="ts-sub">Show success / error popups</div></div><label class="switch"><input type="checkbox" id="prefToast" checked/><span class="switch-slider"></span></label></div>
@@ -2076,7 +2076,51 @@ python manage.py migrate</div>
         </div>
 
 
-        <div class="docs-sec" id="dc-config"><div class="dh1">⚙️ Configuration Reference</div><div class="dp">See settings.py for all configurable values.</div></div>
+        <div class="docs-sec" id="dc-config">
+          <div class="dh1">⚙️ Configuration Reference</div>
+          <div class="dlead">All configurable values live in <code style="font-family:var(--mono);font-size:12px;color:#7dd3fc">ktr_generator/settings.py</code>. This page summarizes the values you're most likely to need to check or change.</div>
+
+          <div class="dh2">🔐 Security &amp; Hosts</div>
+          <table class="d-table"><thead><tr><th>Setting</th><th>Value</th></tr></thead><tbody>
+            <tr><td><strong>DEBUG</strong></td><td class="ddesc">Read from <code class="dpath">.env</code>, defaults to <code class="dpath">True</code> — set to <code class="dpath">False</code> in production</td></tr>
+            <tr><td><strong>ALLOWED_HOSTS</strong></td><td class="ddesc"><code class="dpath">127.0.0.1</code>, <code class="dpath">localhost</code>, plus the ngrok tunnel host for remote access</td></tr>
+            <tr><td><strong>CSRF_TRUSTED_ORIGINS</strong></td><td class="ddesc">Must include the full <code class="dpath">https://</code> ngrok URL, or POST requests from that origin will fail CSRF checks</td></tr>
+          </tbody></table>
+
+          <div class="dh2">📦 Installed Apps</div>
+          <div class="dp">All three platform apps run side-by-side in the same project:</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+            <span class="db db-a">transformer (Pentaho)</span>
+            <span class="db db-a">qlick_telend (Talend · Qlik)</span>
+            <span class="db db-a">informatica (Informatica)</span>
+          </div>
+
+          <div class="dh2">🗄 Database</div>
+          <table class="d-table"><thead><tr><th>Setting</th><th>Detail</th></tr></thead><tbody>
+            <tr><td><strong>DATABASES</strong></td><td class="ddesc">Currently <code class="dpath">sqlite3</code> at <code class="dpath">db.sqlite3</code> — swap to PostgreSQL using the <code class="dpath">DB_CONFIG</code> block below when moving beyond local dev</td></tr>
+            <tr><td><strong>DB_CONFIG</strong></td><td class="ddesc">PostgreSQL connection dict — host, port, database, user, password, all sourced from <code class="dpath">.env</code></td></tr>
+          </tbody></table>
+
+          <div class="dh2">🤖 Anthropic AI</div>
+          <table class="d-table"><thead><tr><th>Setting</th><th>Detail</th></tr></thead><tbody>
+            <tr><td><strong>ANTHROPIC_API_KEY</strong></td><td class="ddesc">Global fallback key — per-user keys set in <strong>API Settings</strong> override this</td></tr>
+            <tr><td><strong>ANTHROPIC_MODEL</strong></td><td class="ddesc">Default model if a user hasn't set one, e.g. <code class="dpath">claude-sonnet-4-20250514</code></td></tr>
+          </tbody></table>
+
+          <div class="d-callout info"><span class="d-ico">ℹ️</span><div>These are just the project-wide defaults. Your personal API key, model, max tokens, and timeout are configured separately per-user in <strong>API Settings</strong> — see that page for details.</div></div>
+
+          <div class="dh2">📁 Static &amp; Media</div>
+          <table class="d-table"><thead><tr><th>Setting</th><th>Value</th></tr></thead><tbody>
+            <tr><td><strong>STATIC_URL / STATIC_ROOT</strong></td><td class="ddesc"><code class="dpath">/static/</code> → collected into <code class="dpath">staticfiles/</code></td></tr>
+            <tr><td><strong>MEDIA_URL / MEDIA_ROOT</strong></td><td class="ddesc"><code class="dpath">/media/</code> → all generated Mapping/Workflow/KTR/KJB/Talend files are stored under <code class="dpath">media/</code></td></tr>
+          </tbody></table>
+
+          <div class="dh2">📧 Email</div>
+          <div class="dp">Configured via Office 365 SMTP (<code class="dpath">smtp.office365.com:587</code>, TLS) — used for password reset / notification emails if enabled.</div>
+
+          <div class="d-callout warn"><span class="d-ico">⚠️</span><div>Never commit a real <code class="dpath">ANTHROPIC_API_KEY</code> or email password to version control — move both into <code class="dpath">.env</code> if they aren't already.</div></div>
+        </div>
+
         <div class="docs-sec" id="dc-troubleshooting">
           <div class="dh1">🔧 Troubleshooting</div>
           <div class="dh2">Common Issues</div>
@@ -2149,11 +2193,13 @@ const PLATFORM_CONFIG = {
     badgeLabel:    "Pentaho",
     actTypeMap:    {ktr:"ktr", kjb:"kjb", sql:"sql", err:"err"},
     histBadgeMap:  {ktr:"tdb-ktr", kjb:"tdb-kjb", sql:"tdb-sql", zip:"tdb-zip"},
+    downloadBadgeMap:  {ktr:"tdb-ktr", kjb:"tdb-kjb", sql:"tdb-sql", zip:"tdb-zip"},
     docsTitle: "Pentaho AI",
     docsDownloadUrl: '/static/transformer/docs/pentaho_ai_documentation.docx',
     docsDownloadLabel: "PENTAHO_AI_AUTOMATION.docx",
     saveapisettingsUrl: "/save-api-settings/",
-    getapisettingsUrl: "/get-api-settings/"
+    getapisettingsUrl: "/get-api-settings/",
+    savePrefUrl: "/save-preferences/"
   },
   talend: {
     statsUrl:      "{% url 'dashboard_talend_stats' %}",
@@ -2186,11 +2232,13 @@ const PLATFORM_CONFIG = {
     badgeLabel:    "Talend",
     actTypeMap:    {process:"process", qvs:"qvs", sql:"connection", err:"err"},
     histBadgeMap:  {process:"tdb-process", qvs:"tdb-qvs", sql:"tdb-conn", zip:"tdb-zip", item:"tdb-item"},
+    downloadBadgeMap:  {process:"tdb-process", qvs:"tdb-qvs", sql:"tdb-conn", zip:"tdb-zip", item:"tdb-item"},
     docsTitle: "Talend . Qlik AI",
     docsDownloadUrl: '/static/talend/docs/talend_ai_documentation_final.docx',
     docsDownloadLabel: "TALEND_AI_AUTOMATION.docx",
     saveapisettingsUrl: "{% url 'talend_save_api_settings' %}" ,
-    getapisettingsUrl: "{% url 'talend_get_api_settings' %}"
+    getapisettingsUrl: "{% url 'talend_get_api_settings' %}",
+    savePrefUrl: "{% url 'talend_save_preferences' %}" 
   },
   informatica: {
     statsUrl:      "{% url 'dashboard_informatica_stats' %}",
@@ -2223,11 +2271,13 @@ const PLATFORM_CONFIG = {
     badgeLabel:    "Informatica",
     actTypeMap:    {mapping:"mapping", workflow:"workflow", sql:"sql", err:"err"},
     histBadgeMap:  {mapping:"tdb-mapping", workflow:"tdb-workflow", sql:"tdb-sql", zip:"tdb-zip", item:"tdb-item"},
+    downloadBadgeMap:  {mapping:"tdb-mapping", workflow:"tdb-workflow", sql:"tdb-sql", zip:"tdb-zip", item:"tdb-item"},
     docsTitle: "Informatica AI",
     docsDownloadUrl: '/static/informatica/docs/informatica_ai_documentation_new.docx',  
     docsDownloadLabel: "INFORMATICA_AI_AUTOMATION.docx",
     saveapisettingsUrl: "{% url 'informatica_save_api_settings' %}" ,
-    getapisettingsUrl: "{% url 'informatica_get_api_settings' %}"
+    getapisettingsUrl: "{% url 'informatica_get_api_settings' %}",
+    savePrefUrl: "{% url 'informatica_save_preferences' %}" 
   }
 };
 
@@ -2339,6 +2389,7 @@ function setRefreshing(on) { document.getElementById("refreshBtn").classList.tog
 
 /* ════ LOAD STATS ════ */
 async function loadStats() {
+  api_msg = false
   setRefreshing(true);
   const cfg = PLATFORM_CONFIG[curPlat];
   try {
@@ -2347,15 +2398,17 @@ async function loadStats() {
     const d = await res.json();
     statsCache = d;
     render(d);
+    pingApi(api_msg);
     toast("Dashboard refreshed", "ok");
   } catch (e) {
     toast("Failed to load stats: " + e.message, "err");
-  } finally { setRefreshing(false); pingApi(); loadDlStats();}
+  } finally { setRefreshing(false); loadDlStats();}
 }
 
 /* ════ RENDER ════ */
 function render(d) {
   const cfg = PLATFORM_CONFIG[curPlat];
+  keyVisible = false;
 
 
   const inTok  = d.total_in_tok  || 0;
@@ -2402,6 +2455,9 @@ function render(d) {
   document.getElementById("dispMaxTokens").textContent = d.max_tokens || "—";
   document.getElementById("dispTimeout").textContent   = (d.timeout || "—") + (d.timeout ? " s" : "");
   REAL_KEY = d.api_key;
+  document.getElementById("apiKeyDisplay").textContent = REAL_KEY ? "sk-ant-" + "•".repeat(24) : "(not set)";
+  document.getElementById("toggleKeyBtn").textContent = "👁";
+
   /* About modal */
   document.getElementById("aboutTotalCalls").textContent = (d.total_calls || 0).toLocaleString();
   document.getElementById("aboutTotalFiles").textContent = (d.total_files || 0).toLocaleString();
@@ -2612,14 +2668,15 @@ function copyKey() {
 }
 
 /* ════ PING ════ */
-async function pingApi() {
+async function pingApi(api_msg) {
   const cfg = PLATFORM_CONFIG[curPlat];
   const el = document.getElementById("connStatus");
   el.textContent = "⏳ Pinging…";
   try {
     const res = await fetch(cfg.getapisettingsUrl);
     const data = await res.json();
-    if (data.status === "ok") { el.innerHTML = '<span style="color:var(--success)">● Connected</span>'; toast("API reachable", "ok");
+    if (data.status === "ok") { el.innerHTML = '<span style="color:var(--success)">● Connected</span>'; 
+    if (api_msg == true) {toast("API reachable", "ok");}
     if (document.getElementById("sbStatus"))       document.getElementById("sbStatus").innerHTML     = '<span style="color:var(--success)">● Connected</span>'; 
     if (document.getElementById("talend_sbStatus"))       document.getElementById("talend_sbStatus").innerHTML     = '<span style="color:var(--success)">● Connected</span>'; 
     if (document.getElementById("informatica_sbStatus"))       document.getElementById("informatica_sbStatus").innerHTML     = '<span style="color:var(--success)">● Connected</span>';
@@ -2721,14 +2778,16 @@ function saveApiSettings() {
     .then(data => {
       if (data.status === "ok") {
         document.getElementById("dispMaxTokens").textContent = parseInt(maxTokens).toLocaleString();
+        keyVisible = false;
+        document.getElementById("apiKeyDisplay").textContent = apiKey ? "sk-ant-" + "•".repeat(24) : "(not set)";
+        document.getElementById("toggleKeyBtn").textContent = "👁";
         if (document.getElementById("sbModel")) document.getElementById("sbModel").textContent =  model.startsWith('claude-') ? model.slice(7) : model;
-        if (document.getElementById("sbModel")) document.getElementById("talend_sbModel").textContent =  model.startsWith('claude-') ? model.slice(7) : model;
-        if (document.getElementById("sbModel")) document.getElementById("informatica_sbModel").textContent =  model.startsWith('claude-') ? model.slice(7) : model;
+        if (document.getElementById("talend_sbModel")) document.getElementById("talend_sbModel").textContent =  model.startsWith('claude-') ? model.slice(7) : model;
+        if (document.getElementById("informatica_sbModel")) document.getElementById("informatica_sbModel").textContent =  model.startsWith('claude-') ? model.slice(7) : model;
         document.getElementById("dispTimeout").textContent   = timeout + " s";
         REAL_KEY = apiKey;
         document.getElementById("modelName").textContent = model.startsWith('claude-') ? model.slice(7) : model;
         closeModal("apiModal"); toast("API settings saved", "ok");
-        loadStats();
       } else { toast("Error: " + data.msg, "err"); }
     }).catch(err => toast("Request failed: " + err, "err"));
 }
@@ -2755,7 +2814,8 @@ async function savePreferences() {
     folder_name:   document.getElementById("prefFolderName").value
   };
   try {
-    await fetch("/save-preferences/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    const cfg = PLATFORM_CONFIG[curPlat];
+    await fetch(cfg.savePrefUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
     localStorage.setItem("pref_refresh",       data.refresh);
     localStorage.setItem("pref_toast",         data.toast);
     localStorage.setItem("pref_auto_download", data.auto_download);
@@ -2858,12 +2918,12 @@ function renderDownloads(data) {
     document.getElementById('dlNextBtn').disabled = true;
     return;
   }
-  const typeColors = { ktr:'#818cf8', kjb:'#86efac', sql:'#7dd3fc', zip:'#fbbf24' };
-  const typeBg     = { ktr:'rgba(79,70,229,.15)', kjb:'rgba(34,197,94,.12)', sql:'rgba(56,189,248,.12)', zip:'rgba(245,158,11,.12)' };
+  const cfg = PLATFORM_CONFIG[curPlat];
   grid.innerHTML = data.rows.map(f => {
     const isSelected = dlSelected.has(f.id);
     const safeName = f.name.replace(/'/g,"\\'").replace(/"/g,'&quot;');
     const safeUrl  = f.url.replace(/'/g,"\\'");
+    const badgeClass = cfg.downloadBadgeMap[f.type] || 'tdb-item';
     return `
     <div class="dl-file-row" id="dlrow-${f.id}"
       onclick="viewFileContent(${f.id},'${safeName}','${esc(f.type)}','${safeUrl}')"
@@ -2872,7 +2932,7 @@ function renderDownloads(data) {
              border:1px solid ${isSelected ? 'var(--accent)':'var(--border)'};
              border-radius:9px;cursor:pointer;">
       <input type="checkbox" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation()" onchange="toggleDlSelect(${f.id},this.checked)" style="width:14px;height:14px;accent-color:var(--accent);flex-shrink:0;cursor:pointer"/>
-      <div style="width:36px;height:36px;border-radius:8px;flex-shrink:0;background:${typeBg[f.type]||'rgba(var(--accent-rgb),.12)'};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:${typeColors[f.type]||'var(--accent-muted)'};border:1px solid ${typeColors[f.type]||'var(--accent)'}33;">${f.type.toUpperCase()}</div>
+      <span class="td-badge ${badgeClass}" style="flex-shrink:0;">${f.type.toUpperCase()}</span>
       <div style="flex:1;min-width:0;">
         <div style="font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(f.name)}.${esc(f.type)}</div>
         <div style="font-size:11px;color:var(--muted);margin-top:3px;display:flex;gap:12px;align-items:center;">
@@ -2892,6 +2952,53 @@ function renderDownloads(data) {
   document.getElementById('dlNextBtn').disabled = data.page >= data.total_pages;
   updateZipBtn();
 }
+
+// function renderDownloads(data) {
+//   document.getElementById('dlSummary').innerHTML =
+//     `<span class="chip chip-accent">Files: ${data.total}</span>` +
+//     (dlSelected.size > 0 ? `<span class="chip chip-green">${dlSelected.size} selected</span>` : '');
+//   const grid = document.getElementById('dlGrid');
+//   if (!data.rows.length) {
+//     grid.innerHTML = '<div style="text-align:center;color:var(--muted);padding:2rem">No files found.</div>';
+//     document.getElementById('dlPageInfo').textContent = 'No files';
+//     document.getElementById('dlPrevBtn').disabled = true;
+//     document.getElementById('dlNextBtn').disabled = true;
+//     return;
+//   }
+//   const typeColors = { ktr:'#818cf8', kjb:'#86efac', sql:'#7dd3fc', zip:'#fbbf24' };
+//   const typeBg     = { ktr:'rgba(79,70,229,.15)', kjb:'rgba(34,197,94,.12)', sql:'rgba(56,189,248,.12)', zip:'rgba(245,158,11,.12)' };
+//   grid.innerHTML = data.rows.map(f => {
+//     const isSelected = dlSelected.has(f.id);
+//     const safeName = f.name.replace(/'/g,"\\'").replace(/"/g,'&quot;');
+//     const safeUrl  = f.url.replace(/'/g,"\\'");
+//     return `
+//     <div class="dl-file-row" id="dlrow-${f.id}"
+//       onclick="viewFileContent(${f.id},'${safeName}','${esc(f.type)}','${safeUrl}')"
+//       style="display:flex;align-items:center;gap:12px;padding:10px 14px;
+//              background:${isSelected ? 'rgba(var(--accent-rgb),.08)':'var(--surface2)'};
+//              border:1px solid ${isSelected ? 'var(--accent)':'var(--border)'};
+//              border-radius:9px;cursor:pointer;">
+//       <input type="checkbox" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation()" onchange="toggleDlSelect(${f.id},this.checked)" style="width:14px;height:14px;accent-color:var(--accent);flex-shrink:0;cursor:pointer"/>
+//       <div style="width:36px;height:36px;border-radius:8px;flex-shrink:0;background:${typeBg[f.type]||'rgba(var(--accent-rgb),.12)'};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:${typeColors[f.type]||'var(--accent-muted)'};border:1px solid ${typeColors[f.type]||'var(--accent)'}33;">${f.type.toUpperCase()}</div>
+//       <div style="flex:1;min-width:0;">
+//         <div style="font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(f.name)}.${esc(f.type)}</div>
+//         <div style="font-size:11px;color:var(--muted);margin-top:3px;display:flex;gap:12px;align-items:center;">
+//           <span>💾 ${f.size}</span><span>📂 ${f.source}</span><span>🕐 ${timeAgo(f.time_ms)}</span>
+//           <span style="font-size:10px;color:var(--accent-muted);border:1px solid rgba(var(--accent-rgb),.25);background:rgba(var(--accent-rgb),.07);border-radius:4px;padding:1px 6px;">click to preview</span>
+//         </div>
+//       </div>
+//       <div style="display:flex;gap:6px;flex-shrink:0;">
+//         <a href="${esc(f.url)}" download="${esc(f.name)}.${esc(f.type)}" onclick="event.stopPropagation()" class="icon-btn" style="font-size:11px;padding:4px 10px;text-decoration:none;">⬇ Download</a>
+//         <button class="icon-btn" onclick="event.stopPropagation();deleteSingleFile(${f.id})" style="font-size:11px;padding:4px 8px;background:rgba(239,68,68,.08);color:#fca5a5;border-color:rgba(239,68,68,.2);">🗑</button>
+//       </div>
+//     </div>`;
+//   }).join('');
+//   const start = (data.page - 1) * data.limit + 1, end = Math.min(data.page * data.limit, data.total);
+//   document.getElementById('dlPageInfo').textContent = data.total ? `${start}–${end} of ${data.total} files` : 'No files';
+//   document.getElementById('dlPrevBtn').disabled = data.page <= 1;
+//   document.getElementById('dlNextBtn').disabled = data.page >= data.total_pages;
+//   updateZipBtn();
+// }
 
 function dlChangePage(delta) { const p = dlState.page + delta; if (p < 1 || p > dlState.totalPages) return; dlState.page = p; fetchDownloads(); }
 function toggleDlSelect(id, checked) {

@@ -1578,6 +1578,26 @@ def talend_downloads_stats(request):
     })
 
 
+@csrf_exempt
+def talend_save_preferences(request):
+    if request.method == "POST":
+        data = json.loads(request.body)
+
+        # get first record or create one
+        prefs, created = UserPreference.objects.get_or_create(id=1)
+
+        prefs.refresh = data.get("refresh", 60)
+        prefs.toast = data.get("toast", True)
+        prefs.auto_download = data.get("auto_download", True)
+        prefs.debug = data.get("debug", False)
+        prefs.history_limit = data.get("history_limit", 50)
+        prefs.folder_name = data.get("folder_name", "")
+        prefs.save()
+
+        return JsonResponse({"status": "ok"})
+
+
+
 
 # @login_required(login_url='/')
 # def dashboard_talend_stats(request):

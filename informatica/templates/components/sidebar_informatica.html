@@ -168,7 +168,7 @@
       <!-- All three route to the same generator page — the page's Generate
            button POSTs to generate_informatica; there is no GET view for
            that endpoint, so nav links must never point at it directly. -->
-      <a class="sbi-link {% if active_page == 'generate_new_mapping' %}active{% endif %}" href="{% url 'generate_new_mapping' %}">
+      <a class="sbi-link {% if active_page == 'informatica_map_generator' %}active{% endif %}" href="{% url 'informatica_map_generator' %}">
         <span class="sbi-ico">🗺️</span> New Mapping
       </a>
       <a class="sbi-link {% if active_page == 'generate_new_workflow' %}active{% endif %}" href="{% url 'generate_new_workflow' %}">
@@ -207,7 +207,7 @@
 
     <div class="sbi-section" style="margin-top:.75rem">
       <div class="sbi-label">Help</div>
-      <button class="docs-sbi-btn" onclick="openDocs('overview')">
+      <button class="docs-sbi-btn" onclick="openDocs('infoOverview')">
         <span class="docs-sbi-ico">📖</span>Documentation
         <span class="docs-sbi-pulse"></span>
       </button>
